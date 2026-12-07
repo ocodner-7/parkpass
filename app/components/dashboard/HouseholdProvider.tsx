@@ -17,17 +17,13 @@ export const HouseholdProvider = ({
       const {
         data: { user },
       } = await supabase.auth.getUser();
-      console.log("user", user);
       if (!user) return;
 
-      const { data: membership, error: membershipError } = await supabase
+      const { data: membership } = await supabase
         .from("household_members")
         .select("household_id")
         .eq("user_id", user.id)
         .maybeSingle();
-
-      console.log("membership", membership);
-      console.log("membershipError", membershipError);
 
       if (!membership) return;
 

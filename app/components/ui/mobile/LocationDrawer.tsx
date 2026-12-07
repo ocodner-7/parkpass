@@ -150,19 +150,21 @@ export function LocationDrawer({
         </div>
 
         {/* Footer clears the iPhone home indicator */}
-        <div className="border-t border-border-subtle px-4 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom))]">
-          <button
-            type="button"
-            onClick={() => {
-              onClose();
-              onAddLocation();
-            }}
-            className={`${buttonSecondary} w-full cursor-pointer`}
-          >
-            <Plus className="size-4" aria-hidden />
-            Add a location
-          </button>
-        </div>
+        {!isLoading && sortedLocations.length === 0 && (
+          <div className="border-t border-border-subtle px-4 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom))]">
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                onAddLocation();
+              }}
+              className={`${buttonSecondary} w-full cursor-pointer`}
+            >
+              <Plus className="size-4" aria-hidden />
+              Add a location
+            </button>
+          </div>
+        )}
       </div>
     </ModalWrapper>
   );
