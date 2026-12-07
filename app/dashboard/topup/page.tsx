@@ -51,6 +51,12 @@ export default function TopUpPage() {
   const monthlyQuota = household?.monthlyQuota ?? 50;
   const usedThisMonth = household?.quotaUsedThisMonth ?? 0;
 
+  const hoursBalance = household?.hoursBalance ?? 0;
+  const remainingAllowance = Math.max(
+    0,
+    monthlyQuota - usedThisMonth - hoursBalance,
+  );
+
   const { data: purchasesData } = usePurchases(HOUSEHOLD?.id ?? "");
   const purchases = purchasesData?.purchases ?? [];
   const visiblePurchases = showAllPurchases
@@ -58,7 +64,8 @@ export default function TopUpPage() {
     : purchases.slice(0, RECENT_PURCHASES);
 
   const handlePurchase = async () => {
-    if (!selectedBundle || isPurchasing) return;
+    if (!selectedBundle || selectedBundle > remainingAllowance || isPurchasing)
+      return;
     setIsPurchasing(true);
     setPurchaseError("");
 
@@ -108,166 +115,187 @@ export default function TopUpPage() {
 
       <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-8">
         <div>
-      {/* Summary strip */}
-      <section
-        aria-label="Your hours"
-        className={`${cardClass} mb-8 grid grid-cols-3 divide-x divide-border-subtle`}
-      >
-        <div className="p-4 sm:p-5">
-          <p className="text-sm text-content-secondary">Balance</p>
-          {isLoading ? (
-            <div className="mt-1 h-8 w-14 animate-pulse rounded-control bg-surface-elevated" />
-          ) : (
-            <p className="mt-1 flex items-baseline gap-1">
-              <span className="text-2xl font-semibold tabular-nums text-content-primary">
-                {household?.hoursBalance ?? 0}
-              </span>
-              <span className="text-sm text-content-muted">hrs</span>
-            </p>
-          )}
-        </div>
-
-        <div className="p-4 sm:p-5">
-          <p className="text-sm text-content-secondary">Used</p>
-          {isLoading ? (
-            <div className="mt-1 h-8 w-14 animate-pulse rounded-control bg-surface-elevated" />
-          ) : (
-            <p className="mt-1 flex items-baseline gap-1">
-              <span className="text-2xl font-semibold tabular-nums text-content-primary">
-                {usedThisMonth}
-              </span>
-              <span className="text-sm text-content-muted">
-                / {monthlyQuota}
-              </span>
-            </p>
-          )}
-        </div>
-
-        <div className="min-w-0 p-4 sm:p-5">
-          <p className="text-sm text-content-secondary">Per hour</p>
-          <p className="mt-1 text-2xl font-semibold tabular-nums text-content-primary">
-            {gbp.format(pricePerHour / 100)}
-          </p>
-          {councilData && (
-            <p className="mt-0.5 truncate text-sm text-content-muted">
-              {councilData.council.name}
-            </p>
-          )}
-        </div>
-      </section>
-
-      {/* Bundles */}
-      <section aria-labelledby="bundles-heading" className="mb-6">
-        <h2
-          id="bundles-heading"
-          className="mb-3 text-base font-semibold text-content-primary"
-        >
-          Choose a bundle
-        </h2>
-        <div
-          role="radiogroup"
-          aria-labelledby="bundles-heading"
-          className="grid grid-cols-2 gap-3"
-        >
-          {HOUR_BUNDLES.map((hours) => {
-            const total = (hours * pricePerHour) / 100;
-            const isSelected = selectedBundle === hours;
-
-            return (
-              <button
-                key={hours}
-                type="button"
-                role="radio"
-                aria-checked={isSelected}
-                onClick={() => setSelectedBundle(isSelected ? null : hours)}
-                className={`relative rounded-card border p-4 text-left transition-colors sm:p-5 ${
-                  isSelected
-                      ? "cursor-pointer border-accent bg-accent-subtle ring-1 ring-accent"
-                      : "cursor-pointer border-border-default bg-surface-secondary hover:border-border-strong hover:bg-surface-hover"
-                }`}
-              >
-                <span
-                  aria-hidden
-                  className={`absolute right-3 top-3 grid size-5 place-items-center rounded-full border transition-colors ${
-                    isSelected
-                      ? "border-accent bg-accent text-surface-primary"
-                      : "border-border-strong"
-                  }`}
-                >
-                  {isSelected && <Check className="size-3" strokeWidth={3} />}
-                </span>
-                <span className="block text-2xl font-semibold tabular-nums text-content-primary">
-                  {hours}
-                  <span className="ml-1 text-base font-medium text-content-secondary">
-                    hrs
+          {/* Summary strip */}
+          <section
+            aria-label="Your hours"
+            className={`${cardClass} mb-8 grid grid-cols-3 divide-x divide-border-subtle`}
+          >
+            <div className="p-4 sm:p-5">
+              <p className="text-sm text-content-secondary">Balance</p>
+              {isLoading ? (
+                <div className="mt-1 h-8 w-14 animate-pulse rounded-control bg-surface-elevated" />
+              ) : (
+                <p className="mt-1 flex items-baseline gap-1">
+                  <span className="text-2xl font-semibold tabular-nums text-content-primary">
+                    {household?.hoursBalance ?? 0}
                   </span>
-                </span>
-                <span className="mt-1 block text-sm tabular-nums text-content-secondary">
-                  {gbp.format(total)}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </section>
+                  <span className="text-sm text-content-muted">hrs</span>
+                </p>
+              )}
+            </div>
 
-      <div
-        className={`${cardClass} sticky bottom-4 z-10 flex items-center justify-between gap-4 px-4 py-3 sm:static sm:px-5 sm:py-4`}
-      >
-        <p className="min-w-0 text-sm text-content-secondary" aria-live="polite">
-          {selectedBundle ? (
-            <>
-              <span className="font-semibold tabular-nums text-content-primary">
-                {selectedBundle} hrs
-              </span>{" "}
-              for{" "}
-              <span className="font-semibold tabular-nums text-content-primary">
-                {gbp.format(selectedTotal)}
-              </span>
-            </>
-          ) : (
-            "Choose a bundle to continue"
+            <div className="p-4 sm:p-5">
+              <p className="text-sm text-content-secondary">Used</p>
+              {isLoading ? (
+                <div className="mt-1 h-8 w-14 animate-pulse rounded-control bg-surface-elevated" />
+              ) : (
+                <p className="mt-1 flex items-baseline gap-1">
+                  <span className="text-2xl font-semibold tabular-nums text-content-primary">
+                    {usedThisMonth}
+                  </span>
+                  <span className="text-sm text-content-muted">
+                    / {monthlyQuota}
+                  </span>
+                </p>
+              )}
+            </div>
+
+            <div className="min-w-0 p-4 sm:p-5">
+              <p className="text-sm text-content-secondary">Per hour</p>
+              <p className="mt-1 text-2xl font-semibold tabular-nums text-content-primary">
+                {gbp.format(pricePerHour / 100)}
+              </p>
+              {councilData && (
+                <p className="mt-0.5 truncate text-sm text-content-muted">
+                  {councilData.council.name}
+                </p>
+              )}
+            </div>
+          </section>
+
+          {/* Bundles */}
+          <section aria-labelledby="bundles-heading" className="mb-6">
+            <h2
+              id="bundles-heading"
+              className="mb-3 text-base font-semibold text-content-primary"
+            >
+              Choose a bundle
+            </h2>
+            <p
+              className="mb-3 text-sm text-content-secondary"
+              aria-live="polite"
+            >
+              {remainingAllowance > 0
+                ? `You can buy up to ${remainingAllowance} more hours this month.`
+                : "You've reached this month's allowance."}
+            </p>
+            <div
+              role="radiogroup"
+              aria-labelledby="bundles-heading"
+              className="grid grid-cols-2 gap-3"
+            >
+              {HOUR_BUNDLES.map((hours) => {
+                const total = (hours * pricePerHour) / 100;
+                const isSelected = selectedBundle === hours;
+                const exceedsAllowance = hours > remainingAllowance;
+
+                return (
+                  <button
+                    key={hours}
+                    type="button"
+                    role="radio"
+                    aria-checked={isSelected}
+                    disabled={exceedsAllowance}
+                    onClick={() => setSelectedBundle(isSelected ? null : hours)}
+                    className={`relative rounded-card border p-4 text-left transition-colors sm:p-5 ${
+                      exceedsAllowance
+                        ? "cursor-not-allowed border-dashed border-border-default opacity-50"
+                        : isSelected
+                          ? "cursor-pointer border-accent bg-accent-subtle ring-1 ring-accent"
+                          : "cursor-pointer border-border-default bg-surface-secondary hover:border-border-strong hover:bg-surface-hover"
+                    }`}
+                  >
+                    <span
+                      aria-hidden
+                      className={`absolute right-3 top-3 grid size-5 place-items-center rounded-full border transition-colors ${
+                        isSelected
+                          ? "border-accent bg-accent text-surface-primary"
+                          : "border-border-strong"
+                      }`}
+                    >
+                      {isSelected && (
+                        <Check className="size-3" strokeWidth={3} />
+                      )}
+                    </span>
+                    <span className="block text-2xl font-semibold tabular-nums text-content-primary">
+                      {hours}
+                      <span className="ml-1 text-base font-medium text-content-secondary">
+                        hrs
+                      </span>
+                    </span>
+                    <span className="mt-1 block text-sm tabular-nums text-content-secondary">
+                      {gbp.format(total)}
+                    </span>
+                    {exceedsAllowance && (
+                      <span className="mt-0.5 block text-xs text-content-muted">
+                        Over your allowance
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+
+          <div
+            className={`${cardClass} sticky bottom-4 z-10 flex items-center justify-between gap-4 px-4 py-3 sm:static sm:px-5 sm:py-4`}
+          >
+            <p
+              className="min-w-0 text-sm text-content-secondary"
+              aria-live="polite"
+            >
+              {selectedBundle ? (
+                <>
+                  <span className="font-semibold tabular-nums text-content-primary">
+                    {selectedBundle} hrs
+                  </span>{" "}
+                  for{" "}
+                  <span className="font-semibold tabular-nums text-content-primary">
+                    {gbp.format(selectedTotal)}
+                  </span>
+                </>
+              ) : (
+                "Choose a bundle to continue"
+              )}
+            </p>
+            <button
+              type="button"
+              onClick={handlePurchase}
+              disabled={!selectedBundle || isPurchasing || purchased}
+              className={
+                purchased
+                  ? "inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-control bg-success px-5 text-sm font-semibold text-surface-primary"
+                  : `${buttonPrimary} shrink-0`
+              }
+            >
+              {purchased ? (
+                <>
+                  <Check className="size-4" aria-hidden />
+                  Hours added
+                </>
+              ) : isPurchasing ? (
+                <>
+                  <Loader2 className="size-4 animate-spin" aria-hidden />
+                  Buying…
+                </>
+              ) : (
+                <>
+                  <Wallet className="size-4" aria-hidden />
+                  Buy hours
+                </>
+              )}
+            </button>
+          </div>
+
+          {purchaseError && (
+            <div
+              role="alert"
+              className="mt-3 flex gap-2.5 rounded-control bg-danger-subtle px-3.5 py-3 text-sm text-danger"
+            >
+              <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
+              <p>{purchaseError}</p>
+            </div>
           )}
-        </p>
-        <button
-          type="button"
-          onClick={handlePurchase}
-          disabled={!selectedBundle || isPurchasing || purchased}
-          className={
-            purchased
-              ? "inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-control bg-success px-5 text-sm font-semibold text-surface-primary"
-              : `${buttonPrimary} shrink-0`
-          }
-        >
-          {purchased ? (
-            <>
-              <Check className="size-4" aria-hidden />
-              Hours added
-            </>
-          ) : isPurchasing ? (
-            <>
-              <Loader2 className="size-4 animate-spin" aria-hidden />
-              Buying…
-            </>
-          ) : (
-            <>
-              <Wallet className="size-4" aria-hidden />
-              Buy hours
-            </>
-          )}
-        </button>
-      </div>
-
-      {purchaseError && (
-        <div
-          role="alert"
-          className="mt-3 flex gap-2.5 rounded-control bg-danger-subtle px-3.5 py-3 text-sm text-danger"
-        >
-          <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
-          <p>{purchaseError}</p>
-        </div>
-      )}
-
         </div>
 
         {/* History */}
@@ -279,7 +307,9 @@ export default function TopUpPage() {
             Purchase history
           </h2>
           {purchases.length === 0 ? (
-            <p className={`${cardClass} px-4 py-6 text-center text-sm text-content-muted sm:px-5`}>
+            <p
+              className={`${cardClass} px-4 py-6 text-center text-sm text-content-muted sm:px-5`}
+            >
               Hours you buy will show here.
             </p>
           ) : (
@@ -298,7 +328,9 @@ export default function TopUpPage() {
                         {purchase.hoursPurchased} hrs
                       </p>
                       <p className="text-sm text-content-muted">
-                        {purchaseDateFormatter.format(new Date(purchase.createdAt))}
+                        {purchaseDateFormatter.format(
+                          new Date(purchase.createdAt),
+                        )}
                       </p>
                     </div>
                     <p className="text-sm font-medium tabular-nums text-content-primary">
