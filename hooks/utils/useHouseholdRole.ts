@@ -13,5 +13,5 @@ export const useHouseholdRole = () => {
   const isOwner = members.find((m) => m.id === user?.id)?.role === "OWNER";
   const others = members.filter((m) => m.id !== user?.id);
 
-  return { members, others, isOwner, isLoading: isLoading || isUserLoading };
+  return { members, others, isOwner, userId: user?.id, isLoading: isLoading || isUserLoading };
 };
