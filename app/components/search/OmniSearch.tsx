@@ -117,6 +117,7 @@ export function OmniSearch() {
       activeLocation?.id ?? "",
       HOUSEHOLD?.id ?? "",
     ]);
+
     passesData?.passes?.forEach((pass) => {
       if (pass.registration.toLowerCase().includes(q)) {
         results.push({
@@ -233,7 +234,7 @@ export function OmniSearch() {
         ref={inputRef}
         type="search"
         role="combobox"
-        aria-label="Search passes, vehicles and locations"
+        aria-label="Search passes, vehicles and members"
         aria-expanded={showDropdown}
         aria-controls="omnisearch-listbox"
         aria-autocomplete="list"
@@ -252,7 +253,7 @@ export function OmniSearch() {
         }}
         onFocus={() => setIsOpen(true)}
         onKeyDown={handleKeyDown}
-        placeholder="Search passes, vehicles, locations"
+        placeholder="Search passes, vehicles, members..."
         className="peer h-10 w-full rounded-control border border-border-default bg-surface-primary pl-9 pr-14 text-sm text-content-primary placeholder:text-content-muted transition-colors hover:border-border-strong focus-visible:outline-none focus:border-accent focus:ring-3 focus:ring-accent/25 [&::-webkit-search-cancel-button]:hidden"
       />
       {/* Shortcut hint, hidden once the field is in use */}
