@@ -11,7 +11,13 @@ import {
   Ticket,
   TriangleAlert,
   Users,
+  CalendarDays,
+  Clock,
+  PoundSterling,
+  Timer,
 } from "lucide-react";
+
+import type { Council } from "@/types/graphql";
 
 import { NumberPlate } from "../components/ui/NumberPlate";
 import { Card } from "../components/ui/Card";
@@ -25,8 +31,6 @@ import { useLocations } from "@/hooks/queries/useLocations";
 
 // Point this straight at the issue flow if it has its own route
 const ISSUE_PASS_HREF = "/dashboard/permits";
-
-const LOW_BALANCE_RATIO = 0.2;
 const ENDING_SOON_MS = 15 * 60 * 1000;
 
 const manageLinks = [
@@ -86,6 +90,83 @@ function formatRemaining(ms: number) {
   if (hours === 0) return `${minutes}m left`;
   if (minutes === 0) return `${hours}h left`;
   return `${hours}h ${minutes}m left`;
+}
+
+const poundFormatter = new Intl.NumberFormat("en-GB", {
+  style: "currency",
+  currency: "GBP",
+});
+
+const formatHour = (h: number) =>
+  h === 0 ? "12am" : h < 12 ? `${h}am` : h === 12 ? "12pm" : `${h - 12}pm`;
+
+function RulesCard({ council }: { council?: Council | null }) {
+  if (!council) return null;
+
+  const controlledHours =
+    council.operatingHoursStart == null || council.operatingHoursEnd == null
+      ? "24 hours a day"
+      : `${formatHour(council.operatingHoursStart)} to ${formatHour(council.operatingHoursEnd)}`;
+
+  const rules = [
+    { icon: Clock, label: "Controlled hours", value: controlledHours },
+    {
+      icon: PoundSterling,
+      label: "Price",
+      value: `${poundFormatter.format(council.pricePerHour / 100)} per hour`,
+    },
+    {
+      icon: Timer,
+      label: "Longest pass",
+      value: `${council.maxHoursPerPass} hours`,
+    },
+    {
+      icon: CalendarDays,
+      label: "Monthly allowance",
+      value: `${council.monthlyQuotaHours} hours, ${
+        council.hoursRollOver ? "unused hours roll over" : "no roll over"
+      }`,
+    },
+    {
+      icon: Ticket,
+      label: "Pass lengths",
+      value: council.availableDurations
+        .map((d) => (d === 24 ? "all day" : `${d}h`))
+        .join(", "),
+    },
+    {
+      icon: Car,
+      label: "Vehicle registration",
+      value: council.requiresVehicleReg ? "Required" : "Not required",
+    },
+  ];
+
+  return (
+    <Card aria-labelledby="rules-heading" className="mt-4 p-5">
+      <div className="mb-4 flex items-baseline justify-between gap-3">
+        <h2
+          id="rules-heading"
+          className="text-base font-semibold text-content-primary"
+        >
+          Parking rules for {council.name}
+        </h2>
+        <p className="text-xs text-content-muted">Example rules</p>
+      </div>
+      <dl className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
+        {rules.map(({ icon: Icon, label, value }) => (
+          <div key={label}>
+            <dt className="flex items-center gap-2 text-xs text-content-muted">
+              <Icon className="size-4 text-content-secondary" aria-hidden />
+              {label}
+            </dt>
+            <dd className="mt-0.5 pl-6 text-sm font-medium text-content-primary">
+              {value}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </Card>
+  );
 }
 
 export default function DashboardPage() {
@@ -171,6 +252,8 @@ export default function DashboardPage() {
           passes={activePassesData?.activePasses ?? []}
         />
       </div>
+
+      <RulesCard council={councilData?.council} />
 
       <nav aria-labelledby="manage-heading" className="mt-8">
         <h2
