@@ -144,6 +144,7 @@ export function AddLocationModal({ onClose }: AddLocationModalProps) {
     }
 
     await queryClient.invalidateQueries({ queryKey: ["locations"] });
+    await queryClient.invalidateQueries({ queryKey: ["household"] });
     onClose();
   };
 
