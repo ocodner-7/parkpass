@@ -21,6 +21,7 @@ import { useActivePasses } from "@/hooks/queries/useActivePasses";
 import { useHousehold } from "@/hooks/queries/useHousehold";
 import { useCouncil } from "@/hooks/queries/useCouncil";
 import { usePasses } from "@/hooks/queries/usePasses";
+import { useLocations } from "@/hooks/queries/useLocations";
 
 // Point this straight at the issue flow if it has its own route
 const ISSUE_PASS_HREF = "/dashboard/permits";
@@ -94,11 +95,15 @@ export default function DashboardPage() {
   const locationId = activeLocation?.id ?? "";
   const householdId = storedHousehold?.id ?? "";
 
+  const { isPending: locationsPending } = useLocations(householdId);
+
   const { data: councilData } = useCouncil(activeLocation?.councilId ?? "");
   const { data: householdData, isLoading: householdLoading } =
     useHousehold(householdId);
-  const { data: activePassesData, isLoading: activeLoading } =
-    useActivePasses(locationId, householdId);
+  const { data: activePassesData, isLoading: activeLoading } = useActivePasses(
+    locationId,
+    householdId,
+  );
   const { data: passesData, isLoading: passesLoading } = usePasses(
     locationId,
     householdId,
@@ -117,6 +122,7 @@ export default function DashboardPage() {
     }).length;
   }, [passesData]);
 
+  if (locationsPending) return null;
   if (!activeLocation) return <NoLocationState />;
 
   const subtitle = [councilData?.council?.name, activeLocation.postcode]
@@ -140,7 +146,10 @@ export default function DashboardPage() {
             <p className="mt-1 text-sm text-content-secondary">{subtitle}</p>
           )}
         </div>
-        <Link href={ISSUE_PASS_HREF} className={`${buttonPrimary} w-full sm:w-auto`}>
+        <Link
+          href={ISSUE_PASS_HREF}
+          className={`${buttonPrimary} w-full sm:w-auto`}
+        >
           <Plus className="size-4" aria-hidden />
           Issue a pass
         </Link>
@@ -177,7 +186,9 @@ export default function DashboardPage() {
                 href={href}
                 className="group flex items-center gap-3 rounded-card border border-border-default bg-surface-secondary p-4 transition-colors hover:border-border-strong hover:bg-surface-hover"
               >
-                <span className={`grid size-10 shrink-0 place-items-center rounded-control ${chip}`}>
+                <span
+                  className={`grid size-10 shrink-0 place-items-center rounded-control ${chip}`}
+                >
                   <Icon className="size-5" aria-hidden />
                 </span>
                 <span className="min-w-0 flex-1">
@@ -188,7 +199,10 @@ export default function DashboardPage() {
                     {description}
                   </span>
                 </span>
-                <ChevronRight className="size-4 text-content-muted" aria-hidden />
+                <ChevronRight
+                  className="size-4 text-content-muted"
+                  aria-hidden
+                />
               </Link>
             </li>
           ))}
@@ -222,9 +236,12 @@ function HoursCard({
     new Date(now.getFullYear(), now.getMonth() + 1, 1),
   );
 
-  const usedRatio = quota > 0 ? Math.min(used / quota, 1) : 0;
+  const buyable = Math.max(quota - used - balance, 0);
+  const usedPct = quota > 0 ? Math.min((used / quota) * 100, 100) : 0;
+  const availablePct =
+    quota > 0 ? Math.min((balance / quota) * 100, 100 - usedPct) : 0;
   const isEmpty = balance <= 0;
-  const isLow = !isEmpty && quota > 0 && balance / quota <= LOW_BALANCE_RATIO;
+  const isLow = !isEmpty && balance <= 2;
 
   // White fill reads cleanly on sign blue; amber takes over when hours are short
   const barColour = isLow || isEmpty ? "bg-warning" : "bg-white";
@@ -234,9 +251,14 @@ function HoursCard({
       aria-labelledby="hours-heading"
       className={`flex flex-col rounded-card bg-sign-blue p-5 text-white shadow-card ${className}`}
     >
-      <h2 id="hours-heading" className="text-sm font-medium text-white/80">
-        Hours available
-      </h2>
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 id="hours-heading" className="text-sm font-medium text-white/80">
+          Hours available
+        </h2>
+        <p className="text-xs text-white/80">
+          {quota} hr cap · resets {resetLabel}
+        </p>
+      </div>
 
       {loading ? (
         <div className="mt-3 space-y-4 pb-6" aria-busy="true">
@@ -252,33 +274,57 @@ function HoursCard({
             <span className="text-lg font-medium text-white/80">hrs</span>
           </p>
 
-          {(isLow || isEmpty) && (
+          {isLow && (
             <p className="mt-3 inline-flex w-fit items-center gap-2 rounded-full bg-black/25 px-3 py-1 text-sm font-medium">
               <TriangleAlert className="size-4 text-warning" aria-hidden />
-              {isEmpty ? "No hours left" : "Running low"}
+              Running low
             </p>
           )}
 
           <div className="mt-5 pb-6">
             <div
               role="progressbar"
-              aria-label="Monthly allowance used"
+              aria-label="Monthly allowance"
               aria-valuemin={0}
               aria-valuemax={quota}
-              aria-valuenow={used}
-              className="h-2 overflow-hidden rounded-full bg-white/20"
+              aria-valuenow={used + balance}
+              aria-valuetext={`${used} used, ${balance} available, ${buyable} left to buy`}
+              className="flex h-2 overflow-hidden rounded-full bg-black/25"
             >
               <div
-                className={`h-full rounded-full transition-[width] duration-500 ${barColour}`}
-                style={{ width: `${usedRatio * 100}%` }}
+                className="h-full bg-household transition-[width] duration-500"
+                style={{ width: `${usedPct}%` }}
+              />
+              <div
+                className={`h-full transition-[width] duration-500 ${barColour}`}
+                style={{ width: `${availablePct}%` }}
               />
             </div>
-            <div className="mt-2 flex justify-between text-sm text-white/80">
-              <span className="tabular-nums">
-                {used} of {quota} hrs used
-              </span>
-              <span>Resets {resetLabel}</span>
-            </div>
+
+            <dl className="mt-3 grid grid-cols-2 gap-3">
+              <div>
+                <dt className="flex items-center gap-1.5 text-xs text-white/80">
+                  <span
+                    aria-hidden
+                    className="size-2 rounded-full bg-household"
+                  />
+                  Used
+                </dt>
+                <dd className="text-lg font-semibold tabular-nums">{used}</dd>
+              </div>
+              <div>
+                <dt className="flex items-center gap-1.5 text-xs text-white/80">
+                  <span
+                    aria-hidden
+                    className="size-2 rounded-full border bg-black/25 ring-1 ring-white/40"
+                  />
+                  Left to buy
+                </dt>
+                <dd className="text-lg font-semibold tabular-nums">
+                  {buyable}
+                </dd>
+              </div>
+            </dl>
           </div>
         </>
       )}
@@ -292,7 +338,7 @@ function HoursCard({
               <span className="font-semibold tabular-nums text-white">
                 {passesThisMonth}
               </span>{" "}
-              {passesThisMonth === 1 ? "pass" : "passes"} this month
+              {passesThisMonth === 1 ? "pass" : "passes"} used this month
             </>
           )}
         </p>
@@ -300,7 +346,7 @@ function HoursCard({
           href="/dashboard/topup"
           className="inline-flex h-10 items-center justify-center rounded-control bg-white px-4 text-sm font-semibold text-sign-blue transition-colors hover:bg-white/90"
         >
-          Top up
+          Top up hours
         </Link>
       </div>
     </section>
@@ -320,7 +366,11 @@ type ActivePassesCardProps = {
   passes: ActivePass[];
 };
 
-function ActivePassesCard({ className = "", loading, passes }: ActivePassesCardProps) {
+function ActivePassesCard({
+  className = "",
+  loading,
+  passes,
+}: ActivePassesCardProps) {
   const now = useNow();
 
   // Hide passes that expired since the last fetch rather than showing "0m left"
@@ -330,7 +380,10 @@ function ActivePassesCard({ className = "", loading, passes }: ActivePassesCardP
     <Card aria-labelledby="active-heading" className={`p-5 ${className}`}>
       <div className="mb-2 flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <h2 id="active-heading" className="text-base font-semibold text-content-primary">
+          <h2
+            id="active-heading"
+            className="text-base font-semibold text-content-primary"
+          >
             Active passes
           </h2>
           {!loading && live.length > 0 && (
@@ -350,7 +403,10 @@ function ActivePassesCard({ className = "", loading, passes }: ActivePassesCardP
       {loading ? (
         <div className="space-y-3 pt-2" aria-busy="true">
           {[0, 1].map((i) => (
-            <div key={i} className="h-14 animate-pulse rounded-control bg-surface-elevated" />
+            <div
+              key={i}
+              className="h-14 animate-pulse rounded-control bg-surface-elevated"
+            />
           ))}
         </div>
       ) : live.length === 0 ? (
@@ -362,7 +418,8 @@ function ActivePassesCard({ className = "", loading, passes }: ActivePassesCardP
             No visitors parked right now
           </p>
           <p className="mt-1 max-w-xs text-sm text-content-muted">
-            Passes you issue for this address will show here while they&apos;re running.
+            Passes you issue for this address will show here while they&apos;re
+            running.
           </p>
         </div>
       ) : (
@@ -372,7 +429,9 @@ function ActivePassesCard({ className = "", loading, passes }: ActivePassesCardP
             const end = new Date(pass.endTime).getTime();
             const remaining = end - now;
             const remainingRatio =
-              end > start ? Math.min(Math.max(remaining / (end - start), 0), 1) : 0;
+              end > start
+                ? Math.min(Math.max(remaining / (end - start), 0), 1)
+                : 0;
             const endingSoon = remaining <= ENDING_SOON_MS;
             const endLabel = timeFormatter.format(end);
 
@@ -390,7 +449,9 @@ function ActivePassesCard({ className = "", loading, passes }: ActivePassesCardP
                     />
                   </div>
                   <p className="mt-1.5 text-sm text-content-muted">
-                    {endingSoon ? `Ending soon, at ${endLabel}` : `Until ${endLabel}`}
+                    {endingSoon
+                      ? `Ending soon, at ${endLabel}`
+                      : `Until ${endLabel}`}
                   </p>
                 </div>
                 <p

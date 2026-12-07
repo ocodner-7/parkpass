@@ -6,8 +6,13 @@ const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
 
 async function expectNoViolations(page: Page) {
   const results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
-  expect(results.violations).toEqual([]);
-}
+  const summary = results.violations.map((v) => ({
+    rule: v.id,
+    impact: v.impact,
+    where: v.nodes.slice(0, 3).map((n) => n.html.slice(0, 140)),
+  }));
+  expect(summary).toEqual([]);
+};
 
 async function signIn(page: Page) {
   // Rename these to match the variables already in your .env.test
@@ -50,6 +55,7 @@ test.describe("Accessibility: signed in", () => {
       await page.goto(path);
       // Let queries settle so skeletons are replaced by real content
       await page.waitForLoadState("networkidle");
+      await page.pause();
       await expectNoViolations(page);
     });
   }

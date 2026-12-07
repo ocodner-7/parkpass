@@ -24,5 +24,6 @@ export const useCouncil = (councilId: string) => {
   return useQuery<CouncilResponse>({
     queryKey: ["council", councilId],
     queryFn: () => gqlClient.request<CouncilResponse>(GET_COUNCIL, { councilId }),
+    enabled: !!councilId,
   });
 };

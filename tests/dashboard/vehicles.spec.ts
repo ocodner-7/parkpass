@@ -17,17 +17,17 @@ test.describe("Vehicles", () => {
         .filter({ hasText: name })
         .all();
       for (const item of items) {
-        await item.getByRole("button", { name: "Delete vehicle" }).click();
-        await page.getByRole("button", { name: "Remove" }).click();
+        await item.getByRole("button", { name: /^Remove / }).click();
+        await page.getByRole("button", { name: "Remove", exact: true }).click();
         await page.waitForTimeout(500);
       }
     }
   });
 
   test("can add a vehicle", async ({ page }) => {
-    await page.getByRole("button", { name: "Add vehicle" }).click();
+    await page.getByRole("button", { name: "Add a vehicle" }).first().click();
 
-    await page.getByLabel("Registration plate").fill("AB12 CDE");
+    await page.getByLabel("Registration", { exact: true }).fill("AB12 CDE");
     await page.getByLabel("Nickname").fill("Test Car");
 
     await page.getByRole("button", { name: "Save vehicle" }).click();
@@ -37,8 +37,8 @@ test.describe("Vehicles", () => {
 
   test("can delete a vehicle", async ({ page }) => {
     // Create a vehicle to delete
-    await page.getByRole("button", { name: "Add vehicle" }).click();
-    await page.getByLabel("Registration plate").fill("XY99 ZZZ");
+    await page.getByRole("button", { name: "Add a vehicle" }).first().click();
+    await page.getByLabel("Registration", { exact: true }).fill("XY99 ZZZ");
     await page.getByLabel("Nickname").fill("Car To Delete");
     await page.getByRole("button", { name: "Save vehicle" }).click();
     await expect(page.getByText("Car To Delete")).toBeVisible({
@@ -49,17 +49,19 @@ test.describe("Vehicles", () => {
     await page
       .locator('[data-testid="vehicle-card"]')
       .filter({ hasText: "Car To Delete" })
-      .getByRole("button", { name: "Delete vehicle" })
+      .getByRole("button", { name: /^Remove / })
       .click();
 
-    await expect(page.getByText("Remove vehicle")).toBeVisible({
-      timeout: 5000,
-    });
+    await expect(
+      page.getByRole("button", { name: "Remove", exact: true }),
+    ).toBeVisible({ timeout: 5000 });
     await page.waitForTimeout(500); // wait for animation to complete
-    await page.getByRole("button", { name: "Remove" }).click();
+    await page.getByRole("button", { name: "Remove", exact: true }).click();
 
     await expect(
-      page.locator('[data-testid="vehicle-card"]').filter({ hasText: "Car To Delete" }),
+      page
+        .locator('[data-testid="vehicle-card"]')
+        .filter({ hasText: "Car To Delete" }),
     ).not.toBeVisible();
   });
 });

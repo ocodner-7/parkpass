@@ -155,7 +155,7 @@ export default function TopUpPage() {
               <p className="mt-1 text-2xl font-semibold tabular-nums text-content-primary">
                 {gbp.format(pricePerHour / 100)}
               </p>
-              {councilData && (
+              {councilData?.council && (
                 <p className="mt-0.5 truncate text-sm text-content-muted">
                   {councilData.council.name}
                 </p>

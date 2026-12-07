@@ -22,7 +22,7 @@ const rowAction =
 export const Sidebar = () => {
   const { activeLocation, setActiveLocation } = useLocationStore();
   const { household: HOUSEHOLD } = useHouseholdStore();
-  const { data, isLoading } = useLocations(HOUSEHOLD?.id ?? "");
+  const { data, isPending: isLoading } = useLocations(HOUSEHOLD?.id ?? "");
   const [showModal, setShowModal] = useState(false);
   const [confirmDeleteLocation, setConfirmDeleteLocation] = useState<
     string | null

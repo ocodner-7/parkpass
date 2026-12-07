@@ -21,6 +21,7 @@ export const useLocations = (householdId: string) => {
   return useQuery<LocationsResponse>({
     queryKey: ["locations", householdId],
     queryFn: () => gqlClient.request<LocationsResponse>(GET_LOCATIONS, { householdId }),
+    enabled: !!householdId,
   });
 };
 
