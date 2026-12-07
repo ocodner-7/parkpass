@@ -1,4 +1,5 @@
 "use client";
+import { useSyncActiveLocation } from "@/hooks/utils/useSyncActiveLocation";
 import { supabase } from "@/lib/supabase";
 import { useHouseholdStore } from "@/store/householdStore";
 import { useLocationStore } from "@/store/locationStore";
@@ -9,6 +10,7 @@ export const HouseholdProvider = ({
 }: {
   children: React.ReactNode;
 }) => {
+  useSyncActiveLocation();
   const { setHousehold } = useHouseholdStore();
   const { setActiveLocation, activeLocation } = useLocationStore();
 

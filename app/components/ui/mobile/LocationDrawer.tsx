@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, MapPin, Plus, Star, X } from "lucide-react";
+import { Check, MapPin, Plus, X } from "lucide-react";
 import { ModalWrapper } from "../ModalWrapper";
 import { useLocationStore } from "@/store/locationStore";
 import { useLocations } from "@/hooks/queries/useLocations";
@@ -109,12 +109,6 @@ export function LocationDrawer({
                           <span className="truncate text-sm font-medium text-content-primary">
                             {location.nickname ?? location.addressLine1}
                           </span>
-                          {location.isDefault && (
-                            <Star
-                              className="size-3.5 shrink-0 fill-current text-warning"
-                              aria-label="Default location"
-                            />
-                          )}
                         </span>
                         <span
                           className={`block text-xs font-medium tracking-wide ${

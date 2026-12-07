@@ -4,11 +4,10 @@ import { useState } from "react";
 import Link from "next/link";
 import { AnimatePresence } from "motion/react";
 import { useQueryClient } from "@tanstack/react-query";
-import { ChevronRight, Plus, Star, Ticket, Trash2, Users } from "lucide-react";
+import { ChevronRight, Plus, Ticket, Trash2, Users } from "lucide-react";
 import { useLocationStore } from "@/store/locationStore";
 import { useLocations } from "@/hooks/queries/useLocations";
 import { Location } from "@/types/graphql";
-import { useSetDefaultLocation } from "@/hooks/utils/useSetDefaultLocation";
 import { useHouseholdStore } from "@/store/householdStore";
 import { ConfirmDialog } from "@/app/components/ui/ConfirmationDialog";
 import { supabase } from "@/lib/supabase";
@@ -21,7 +20,6 @@ const rowAction =
 
 export const Sidebar = () => {
   const { activeLocation, setActiveLocation } = useLocationStore();
-  const { setDefaultLocation } = useSetDefaultLocation();
   const { household: HOUSEHOLD } = useHouseholdStore();
   const { data, isLoading } = useLocations(HOUSEHOLD?.id ?? "");
   const [showModal, setShowModal] = useState(false);
@@ -62,10 +60,6 @@ export const Sidebar = () => {
 
   const locations: Location[] = data?.locations ?? [];
 
-  const sortedLocations = [...locations].sort(
-    (a, b) => Number(b.isDefault) - Number(a.isDefault),
-  );
-
   const locationPendingRemoval = locations.find(
     (l) => l.id === confirmDeleteLocation,
   );
@@ -105,7 +99,7 @@ export const Sidebar = () => {
           >
             Your Address
           </h2>
-          {!isLoading && sortedLocations.length === 0 && (
+          {!isLoading && (
             <button
               type="button"
               onClick={() => setShowModal(true)}
@@ -127,7 +121,7 @@ export const Sidebar = () => {
                 </div>
               ))}
             </div>
-          ) : sortedLocations.length === 0 ? (
+          ) : locations.length === 0 ? (
             <div className="rounded-control border border-dashed border-border-default px-4 py-6 text-center">
               <p className="text-sm text-content-secondary">No locations yet</p>
               <button
@@ -140,7 +134,7 @@ export const Sidebar = () => {
             </div>
           ) : (
             <ul className="space-y-1">
-              {sortedLocations.map((location) => {
+              {locations.map((location) => {
                 const isActive = activeLocation?.id === location.id;
                 const name = location.nickname ?? location.addressLine1;
 
@@ -185,40 +179,6 @@ export const Sidebar = () => {
                             {location.activePassCount === 1 ? "pass" : "passes"}
                           </p>
                         )}
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          if (!location.isDefault) {
-                            setDefaultLocation(
-                              location.id,
-                              HOUSEHOLD?.id ?? "",
-                            );
-                          }
-                        }}
-                        aria-pressed={location.isDefault}
-                        aria-label={
-                          location.isDefault
-                            ? `${name} is your default location`
-                            : `Make ${name} your default location`
-                        }
-                        title={
-                          location.isDefault
-                            ? "Default location"
-                            : "Make default"
-                        }
-                        className={`${rowAction} ${
-                          location.isDefault
-                            ? "opacity-100 text-warning"
-                            : "text-content-muted hover:bg-surface-elevated hover:text-warning"
-                        }`}
-                      >
-                        <Star
-                          className={`size-4 ${location.isDefault ? "fill-current" : ""}`}
-                          aria-hidden
-                        />
                       </button>
 
                       <button
