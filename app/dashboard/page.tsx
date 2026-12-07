@@ -114,7 +114,7 @@ function GettingStartedCard({ steps }: { steps: Step[] }) {
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
         <h2
           id="getting-started-heading"
-          className="text-sm font-semibold text-content-primary"
+          className="whitespace-nowrap text-sm font-semibold text-content-primary"
         >
           Get started{" "}
           <span className="font-normal tabular-nums text-content-secondary">
@@ -126,17 +126,26 @@ function GettingStartedCard({ steps }: { steps: Step[] }) {
           {steps.map((step, i) => {
             const isNext = i === nextIndex;
             const icon = step.done ? (
-              <CircleCheck className="size-4 shrink-0 text-success" aria-hidden />
+              <CircleCheck
+                className="size-4 shrink-0 text-success"
+                aria-hidden
+              />
             ) : (
-              <Circle className="size-4 shrink-0 text-content-muted" aria-hidden />
+              <Circle
+                className="size-4 shrink-0 text-content-muted"
+                aria-hidden
+              />
             );
 
             return (
-              <li key={step.label}>
+              <li
+                key={step.label}
+                className={isNext ? undefined : "hidden sm:block"}
+              >
                 {isNext ? (
                   <Link
                     href={step.href}
-                    className="inline-flex items-center gap-1.5 rounded-full bg-accent/15 px-3 py-1 text-sm font-medium text-accent transition-colors hover:bg-accent/25"
+                    className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-0 py-1 text-sm font-medium text-accent transition-colors hover:underline sm:bg-accent/15 sm:px-3 sm:hover:bg-accent/25 sm:hover:no-underline"
                   >
                     {icon}
                     {step.label}
