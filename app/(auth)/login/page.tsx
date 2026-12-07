@@ -61,7 +61,7 @@ export default function LoginPage() {
       .eq("user_id", data.user.id)
       .maybeSingle();
 
-    router.push(membership ? "/dashboard" : "/onboarding");
+    router.replace(membership ? "/dashboard" : "/onboarding");
   };
 
   return (

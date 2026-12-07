@@ -1,36 +1,17 @@
-// "use client";
-// import { ArrowLeft } from "lucide-react";
-// import { useRouter } from "next/navigation";
-
-// export function BackButton() {
-//   const router = useRouter();
-
-//   return (
-//     <button
-//       onClick={() => router.back()}
-//       className="flex items-center gap-1.5 text-sm text-content-muted hover:text-content-primary transition-colors cursor-pointer mb-4"
-//     >
-//       <ArrowLeft className="w-4 h-4" />
-//       Back
-//     </button>
-//   );
-// }
-"use client";
-
+import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
-import { useRouter } from "next/navigation";
 
-export function BackButton() {
-  const router = useRouter();
-
+// Every page that uses this sits under the dashboard, so "back" goes up to it.
+// router.back() would follow the browser history instead, which is wrong when
+// someone arrives by typing a URL or straight after signing in.
+export function BackButton({ href = "/dashboard" }: { href?: string }) {
   return (
-    <button
-      type="button"
-      onClick={() => router.back()}
+    <Link
+      href={href}
       className="-ml-2 mb-4 inline-flex h-10 items-center gap-1.5 rounded-control px-2 text-sm font-medium text-content-secondary transition-colors hover:bg-surface-hover hover:text-content-primary"
     >
       <ArrowLeft className="size-4" aria-hidden />
-      Back
-    </button>
+      Back to dashboard
+    </Link>
   );
 }
