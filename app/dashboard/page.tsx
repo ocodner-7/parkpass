@@ -15,6 +15,8 @@ import {
   Clock,
   PoundSterling,
   Timer,
+  CircleCheck,
+  Circle,
 } from "lucide-react";
 
 import type { Council } from "@/types/graphql";
@@ -28,10 +30,13 @@ import { useHousehold } from "@/hooks/queries/useHousehold";
 import { useCouncil } from "@/hooks/queries/useCouncil";
 import { usePasses } from "@/hooks/queries/usePasses";
 import { useLocations } from "@/hooks/queries/useLocations";
+import { useVehicles } from "@/hooks/queries/useVehicles";
 
 // Point this straight at the issue flow if it has its own route
 const ISSUE_PASS_HREF = "/dashboard/permits";
 const ENDING_SOON_MS = 15 * 60 * 1000;
+
+type Step = { label: string; description: string; href: string; done: boolean };
 
 const manageLinks = [
   {
@@ -99,6 +104,69 @@ const poundFormatter = new Intl.NumberFormat("en-GB", {
 
 const formatHour = (h: number) =>
   h === 0 ? "12am" : h < 12 ? `${h}am` : h === 12 ? "12pm" : `${h - 12}pm`;
+
+function GettingStartedCard({ steps }: { steps: Step[] }) {
+  const doneCount = steps.filter((s) => s.done).length;
+  const nextIndex = steps.findIndex((s) => !s.done);
+
+  return (
+    <Card aria-labelledby="getting-started-heading" className="mb-4 px-4 py-3">
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+        <h2
+          id="getting-started-heading"
+          className="text-sm font-semibold text-content-primary"
+        >
+          Get started{" "}
+          <span className="font-normal tabular-nums text-content-secondary">
+            · {doneCount} of {steps.length}
+          </span>
+        </h2>
+
+        <ol className="flex flex-1 flex-wrap items-center gap-x-4 gap-y-1">
+          {steps.map((step, i) => {
+            const isNext = i === nextIndex;
+            const icon = step.done ? (
+              <CircleCheck className="size-4 shrink-0 text-success" aria-hidden />
+            ) : (
+              <Circle className="size-4 shrink-0 text-content-muted" aria-hidden />
+            );
+
+            return (
+              <li key={step.label}>
+                {isNext ? (
+                  <Link
+                    href={step.href}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-accent/15 px-3 py-1 text-sm font-medium text-accent transition-colors hover:bg-accent/25"
+                  >
+                    {icon}
+                    {step.label}
+                    <ChevronRight className="size-4" aria-hidden />
+                  </Link>
+                ) : (
+                  <span className="inline-flex items-center gap-1.5 text-sm">
+                    {icon}
+                    <span
+                      className={
+                        step.done
+                          ? "text-content-muted line-through"
+                          : "text-content-secondary"
+                      }
+                    >
+                      {step.label}
+                    </span>
+                    <span className="sr-only">
+                      {step.done ? "(done)" : "(not done)"}
+                    </span>
+                  </span>
+                )}
+              </li>
+            );
+          })}
+        </ol>
+      </div>
+    </Card>
+  );
+}
 
 function RulesCard({ council }: { council?: Council | null }) {
   if (!council) return null;
@@ -190,6 +258,9 @@ export default function DashboardPage() {
     householdId,
   );
 
+  const { data: vehiclesData, isLoading: vehiclesLoading } =
+    useVehicles(householdId);
+
   const household = householdData?.household;
 
   const passesThisMonth = useMemo(() => {
@@ -205,6 +276,38 @@ export default function DashboardPage() {
 
   if (locationsPending) return null;
   if (!activeLocation) return <NoLocationState />;
+
+  const hasPasses = (passesData?.passes ?? []).length > 0;
+  const steps: Step[] = [
+    {
+      label: "Add your address",
+      description: "Your council's rules now apply",
+      href: "/dashboard",
+      done: true,
+    },
+    {
+      label: "Buy visitor hours",
+      description: `Up to ${household?.monthlyQuota ?? 0} hours a month`,
+      href: "/dashboard/topup",
+      done:
+        (household?.hoursBalance ?? 0) + (household?.quotaUsedThisMonth ?? 0) >
+        0,
+    },
+    {
+      label: "Add a vehicle",
+      description: "Save the car your visitors use",
+      href: "/dashboard/vehicles",
+      done: (vehiclesData?.vehicles ?? []).length > 0,
+    },
+    {
+      label: "Issue your first pass",
+      description: "It takes a couple of taps",
+      href: ISSUE_PASS_HREF,
+      done: hasPasses,
+    },
+  ];
+  const showGettingStarted =
+    !passesLoading && !vehiclesLoading && !householdLoading && !hasPasses;
 
   const subtitle = [councilData?.council?.name, activeLocation.postcode]
     .filter(Boolean)
@@ -235,6 +338,8 @@ export default function DashboardPage() {
           Issue a pass
         </Link>
       </header>
+
+      {showGettingStarted && <GettingStartedCard steps={steps} />}
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">
         <HoursCard
