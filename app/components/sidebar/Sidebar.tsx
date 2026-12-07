@@ -101,7 +101,7 @@ export const Sidebar = () => {
           >
             Your Address
           </h2>
-          {!isLoading && (
+          {!isLoading && locations.length === 0 && (
             <button
               type="button"
               onClick={() => setShowModal(true)}
