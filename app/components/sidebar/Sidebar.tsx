@@ -93,7 +93,7 @@ export const Sidebar = () => {
         </Link>
       </div>
 
-      {/* Locations */}
+      {/* Address */}
       <nav
         aria-labelledby="locations-heading"
         className="flex min-h-0 flex-1 flex-col"
@@ -103,16 +103,18 @@ export const Sidebar = () => {
             id="locations-heading"
             className="text-sm font-semibold text-content-secondary"
           >
-            Locations
+            Your Address
           </h2>
-          <button
-            type="button"
-            onClick={() => setShowModal(true)}
-            aria-label="Add a location"
-            className="-mr-1.5 grid size-8 cursor-pointer place-items-center rounded-control text-content-muted transition-colors hover:bg-surface-hover hover:text-content-primary"
-          >
-            <Plus className="size-4" aria-hidden />
-          </button>
+          {!isLoading && sortedLocations.length === 0 && (
+            <button
+              type="button"
+              onClick={() => setShowModal(true)}
+              aria-label="Add a location"
+              className="-mr-1.5 grid size-8 cursor-pointer place-items-center rounded-control text-content-muted transition-colors hover:bg-surface-hover hover:text-content-primary"
+            >
+              <Plus className="size-4" aria-hidden />
+            </button>
+          )}
         </div>
 
         <div className="flex-1 overflow-y-auto px-3 pb-3">

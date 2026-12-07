@@ -63,7 +63,9 @@ export function AddLocationModal({ onClose }: AddLocationModalProps) {
       const data = await res.json();
 
       if (!res.ok || data.status !== 200) {
-        setPostcodeError("We couldn't find that postcode. Check it and try again.");
+        setPostcodeError(
+          "We couldn't find that postcode. Check it and try again.",
+        );
         setPostcodeLoading(false);
         return;
       }
@@ -132,7 +134,11 @@ export function AddLocationModal({ onClose }: AddLocationModalProps) {
     });
 
     if (error) {
-      setError(error.message);
+      setError(
+        error.code === "23505"
+          ? "Your household already has an address. Remove it first if you've moved."
+          : error.message,
+      );
       setIsLoading(false);
       return;
     }
@@ -209,7 +215,10 @@ export function AddLocationModal({ onClose }: AddLocationModalProps) {
                   id={postcodeStatusId}
                   className="flex gap-1.5 text-sm text-danger"
                 >
-                  <CircleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+                  <CircleAlert
+                    className="mt-0.5 size-3.5 shrink-0"
+                    aria-hidden
+                  />
                   {postcodeError}
                 </p>
               ) : councilName && !postcodeLoading ? (
@@ -314,7 +323,9 @@ export function AddLocationModal({ onClose }: AddLocationModalProps) {
             disabled={isLoading || !isValid}
             className={`${buttonPrimary} cursor-pointer`}
           >
-            {isLoading && <Loader2 className="size-4 animate-spin" aria-hidden />}
+            {isLoading && (
+              <Loader2 className="size-4 animate-spin" aria-hidden />
+            )}
             {isLoading ? "Saving…" : "Save location"}
           </button>
         </div>
