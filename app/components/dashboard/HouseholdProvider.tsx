@@ -4,6 +4,7 @@ import { supabase } from "@/lib/supabase";
 import { useHouseholdStore } from "@/store/householdStore";
 import { useLocationStore } from "@/store/locationStore";
 import { useEffect } from "react";
+import { useRouter } from "next/navigation";
 
 export const HouseholdProvider = ({
   children,
@@ -13,6 +14,7 @@ export const HouseholdProvider = ({
   useSyncActiveLocation();
   const { setHousehold } = useHouseholdStore();
   const { setActiveLocation, activeLocation } = useLocationStore();
+  const router = useRouter();
 
   useEffect(() => {
     const fetchHousehold = async () => {
@@ -27,7 +29,10 @@ export const HouseholdProvider = ({
         .eq("user_id", user.id)
         .maybeSingle();
 
-      if (!membership) return;
+      if (!membership) {
+        router.replace("/onboarding");
+        return;
+      }
 
       const { data: household } = await supabase
         .from("households")
@@ -70,7 +75,7 @@ export const HouseholdProvider = ({
     };
 
     fetchHousehold();
-  }, [activeLocation, setActiveLocation, setHousehold]);
+  }, [activeLocation, setActiveLocation, setHousehold, router]);
 
   return <>{children}</>;
 };

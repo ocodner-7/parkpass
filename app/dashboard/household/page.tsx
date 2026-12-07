@@ -14,6 +14,7 @@ import {
 import { AnimatePresence } from "motion/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useHousehold } from "@/hooks/queries/useHousehold";
+import { useHouseholdRole } from "@/hooks/utils/useHouseholdRole";
 import { User as UserType } from "@/types/graphql";
 import { useHouseholdStore } from "@/store/householdStore";
 import { supabase } from "@/lib/supabase";
@@ -57,9 +58,11 @@ const roleConfig = {
 function MemberRow({
   member,
   onRemove,
+  canManage,
 }: {
   member: UserType;
   onRemove: (userId: string) => void;
+  canManage: boolean;
 }) {
   const role = roleConfig[member.role];
   const RoleIcon = role.icon;
@@ -91,7 +94,7 @@ function MemberRow({
       </span>
 
       {/* Keeps rows aligned when the owner has no remove button */}
-      {isOwner ? (
+      {isOwner || !canManage ? (
         <span className="size-10 shrink-0" aria-hidden />
       ) : (
         <button
@@ -149,7 +152,9 @@ function InviteMemberModal({ onClose }: { onClose: () => void }) {
       .eq("household_id", membership.household_id);
 
     if (members && members.length >= MAX_MEMBERS) {
-      setError(`Your household is full. It can have up to ${MAX_MEMBERS} members.`);
+      setError(
+        `Your household is full. It can have up to ${MAX_MEMBERS} members.`,
+      );
       setIsLoading(false);
       return;
     }
@@ -161,7 +166,9 @@ function InviteMemberModal({ onClose }: { onClose: () => void }) {
       .single();
 
     if (!profile) {
-      setError("No ParkPass account uses that email. Ask them to sign up first.");
+      setError(
+        "No ParkPass account uses that email. Ask them to sign up first.",
+      );
       setIsLoading(false);
       return;
     }
@@ -276,7 +283,9 @@ function InviteMemberModal({ onClose }: { onClose: () => void }) {
             disabled={isLoading || !isValid}
             className={`${buttonPrimary} cursor-pointer`}
           >
-            {isLoading && <Loader2 className="size-4 animate-spin" aria-hidden />}
+            {isLoading && (
+              <Loader2 className="size-4 animate-spin" aria-hidden />
+            )}
             {isLoading ? "Adding…" : "Add member"}
           </button>
         </div>
@@ -292,6 +301,7 @@ export default function HouseholdPage() {
   const [removeError, setRemoveError] = useState("");
   const { household: HOUSEHOLD } = useHouseholdStore();
   const { data, isLoading } = useHousehold(HOUSEHOLD?.id ?? "");
+  const { isOwner } = useHouseholdRole();
   const queryClient = useQueryClient();
 
   const household = data?.household;
@@ -316,7 +326,8 @@ export default function HouseholdPage() {
     const {
       data: { user },
     } = await supabase.auth.getUser();
-    if (!user) return fail("Your session has expired. Sign in again to continue.");
+    if (!user)
+      return fail("Your session has expired. Sign in again to continue.");
 
     const { data: membership } = await supabase
       .from("household_members")
@@ -324,7 +335,8 @@ export default function HouseholdPage() {
       .eq("user_id", user.id)
       .maybeSingle();
 
-    if (!membership) return fail("We couldn't find your household. Refresh and try again.");
+    if (!membership)
+      return fail("We couldn't find your household. Refresh and try again.");
 
     const { error } = await supabase
       .from("household_members")
@@ -368,21 +380,27 @@ export default function HouseholdPage() {
                   </>
                 )}
               </p>
+              {!isOwner && !isLoading && <p className="mt-0.5 text-xs text-content-muted">Only the owner can add or remove members.</p>}
             </div>
           </div>
-          <button
-            type="button"
-            onClick={() => setShowModal(true)}
-            disabled={isFull}
-            className={`${buttonPrimary} w-full cursor-pointer sm:w-auto`}
-          >
-            <Plus className="size-4" aria-hidden />
-            Add a member
-          </button>
+          {isOwner && (
+            <button
+              type="button"
+              onClick={() => setShowModal(true)}
+              disabled={isFull}
+              className={`${buttonPrimary} w-full cursor-pointer sm:w-auto`}
+            >
+              <Plus className="size-4" aria-hidden />
+              Add a member
+            </button>
+          )}
         </header>
 
         {isLoading ? (
-          <ul className={`${cardClass} divide-y divide-border-subtle`} aria-busy="true">
+          <ul
+            className={`${cardClass} divide-y divide-border-subtle`}
+            aria-busy="true"
+          >
             {[0, 1].map((i) => (
               <li key={i} className="flex items-center gap-4 px-4 py-4 sm:px-5">
                 <div className="size-10 animate-pulse rounded-full bg-surface-elevated" />
@@ -394,7 +412,9 @@ export default function HouseholdPage() {
             ))}
           </ul>
         ) : members.length === 0 ? (
-          <div className={`${cardClass} flex flex-col items-center px-6 py-14 text-center`}>
+          <div
+            className={`${cardClass} flex flex-col items-center px-6 py-14 text-center`}
+          >
             <span className="grid size-10 place-items-center rounded-full bg-household/15">
               <Users className="size-5 text-household" aria-hidden />
             </span>
@@ -413,6 +433,7 @@ export default function HouseholdPage() {
                 key={member.id}
                 member={member}
                 onRemove={(id) => setConfirmDelete(id)}
+                canManage={isOwner}
               />
             ))}
           </ul>

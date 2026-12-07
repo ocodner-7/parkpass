@@ -12,6 +12,7 @@ import { useHouseholdStore } from "@/store/householdStore";
 import { ConfirmDialog } from "@/app/components/ui/ConfirmationDialog";
 import { supabase } from "@/lib/supabase";
 import { AddLocationModal } from "./AddLocationModal";
+import { useHouseholdRole } from "@/hooks/utils/useHouseholdRole";
 
 // Row actions appear on hover, on keyboard focus within the row,
 // and always on touch devices where hover doesn't exist
@@ -26,6 +27,7 @@ export const Sidebar = () => {
   const [confirmDeleteLocation, setConfirmDeleteLocation] = useState<
     string | null
   >(null);
+  const { isOwner, others } = useHouseholdRole();
 
   const [isRemoving, setIsRemoving] = useState(false);
   const [removeError, setRemoveError] = useState("");
@@ -222,6 +224,27 @@ export const Sidebar = () => {
               aria-hidden
             />
           </Link>
+          {isOwner && others.length > 0 && (
+            <ul
+              aria-label="Other household members"
+              className="mt-1 space-y-0.5 px-2 pb-1"
+            >
+              {others.map((m) => (
+                <li key={m.id} className="flex items-center gap-2 py-1">
+                  <span
+                    aria-hidden
+                    className="grid size-6 shrink-0 place-items-center rounded-full bg-household/15 text-[10px] font-semibold text-household"
+                  >
+                    {m.firstName[0]}
+                    {m.lastName[0]}
+                  </span>
+                  <span className="truncate text-xs text-content-secondary">
+                    {m.firstName} {m.lastName}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       )}
 
