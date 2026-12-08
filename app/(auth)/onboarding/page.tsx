@@ -1,9 +1,10 @@
 "use client";
 
-import { useState, useEffect, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { CircleAlert, Loader2, Ticket } from "lucide-react";
 import { supabase } from "@/lib/supabase";
+import { useQuery } from "@tanstack/react-query";
 
 // Shared auth styles: keep these strings identical across the auth pages
 const authShell =
@@ -20,38 +21,46 @@ const inputClass =
 const buttonPrimary =
   "inline-flex h-11 items-center justify-center gap-2 rounded-control bg-accent-solid px-5 text-sm font-semibold text-white transition-colors hover:bg-accent-solid-hover disabled:cursor-not-allowed disabled:opacity-60";
 
+const linkButton =
+  "cursor-pointer text-sm font-medium text-accent transition-colors hover:text-accent-hover hover:underline";
+
+type Mode = "create" | "join";
+
+const POLL_MS = 5000;
+
 export default function OnboardingPage() {
   const router = useRouter();
+  const [mode, setMode] = useState<Mode>("create");
   const [householdName, setHouseholdName] = useState("");
-  const [isChecking, setIsChecking] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
 
-  useEffect(() => {
-    const check = async () => {
+  const { data: membership, isPending: isChecking } = useQuery({
+    queryKey: ["onboarding-membership"],
+    queryFn: async () => {
       const {
         data: { user },
       } = await supabase.auth.getUser();
+      if (!user) return { email: "", isMember: false };
 
-      if (!user) {
-        setIsChecking(false);
-        return;
-      }
-
-      const { data: membership } = await supabase
+      const { data } = await supabase
         .from("household_members")
         .select("household_id")
         .eq("user_id", user.id)
         .maybeSingle();
 
-      if (membership) {
-        router.replace("/dashboard");
-      } else {
-        setIsChecking(false);
-      }
-    };
-    check();
-  }, [router]);
+      return { email: user.email ?? "", isMember: !!data };
+    },
+    // Keep checking while waiting to be added; stop otherwise
+    refetchInterval: mode === "join" ? POLL_MS : false,
+    gcTime: 0, // don't reuse a previous user's answer
+  });
+
+  const userEmail = membership?.email ?? "";
+
+  useEffect(() => {
+    if (membership?.isMember) router.replace("/dashboard");
+  }, [membership?.isMember, router]);
 
   if (isChecking)
     return (
@@ -95,52 +104,98 @@ export default function OnboardingPage() {
             </span>
           </div>
           <h1 className="text-2xl font-semibold tracking-tight text-content-primary">
-            Set up your household
+            {mode === "create" ? "Set up your household" : "Join a household"}
           </h1>
           <p className="mt-1 text-sm text-content-secondary">
-            Everyone in your household shares one pool of visitor hours. You
-            can add members later.
+            {mode === "create"
+              ? "Everyone in your household shares one pool of visitor hours. You can add members later."
+              : "Your household owner can add you with the email address below."}
           </p>
         </div>
 
-        <form onSubmit={handleCreateHousehold} className="space-y-5">
-          <div className="space-y-1.5">
-            <label htmlFor="household_name" className={labelClass}>
-              Household name
-            </label>
-            <input
-              id="household_name"
-              type="text"
-              required
-              value={householdName}
-              onChange={(e) => setHouseholdName(e.target.value)}
-              placeholder="e.g. The Williams Family or Flat 4B"
-              aria-invalid={!!error || undefined}
-              aria-describedby={error ? "onboarding-error" : undefined}
-              className={inputClass}
-            />
-          </div>
+        {mode === "create" ? (
+          <>
+            <form onSubmit={handleCreateHousehold} className="space-y-5">
+              <div className="space-y-1.5">
+                <label htmlFor="household_name" className={labelClass}>
+                  Household name
+                </label>
+                <input
+                  id="household_name"
+                  type="text"
+                  required
+                  value={householdName}
+                  onChange={(e) => setHouseholdName(e.target.value)}
+                  placeholder="e.g. The Williams Family or Flat 4B"
+                  aria-invalid={!!error || undefined}
+                  aria-describedby={error ? "onboarding-error" : undefined}
+                  className={inputClass}
+                />
+              </div>
 
-          {error && (
-            <div
-              id="onboarding-error"
-              role="alert"
-              className="flex gap-2.5 rounded-control bg-danger-subtle px-3.5 py-3 text-sm text-danger"
-            >
-              <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
-              <p>{error}</p>
+              {error && (
+                <div
+                  id="onboarding-error"
+                  role="alert"
+                  className="flex gap-2.5 rounded-control bg-danger-subtle px-3.5 py-3 text-sm text-danger"
+                >
+                  <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
+                  <p>{error}</p>
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={isLoading}
+                className={`${buttonPrimary} w-full`}
+              >
+                {isLoading && (
+                  <Loader2 className="size-4 animate-spin" aria-hidden />
+                )}
+                {isLoading ? "Setting up…" : "Set up household"}
+              </button>
+            </form>
+
+            <p className="mt-6 text-center text-sm text-content-secondary">
+              Someone in your household already set one up?{" "}
+              <button
+                type="button"
+                onClick={() => setMode("join")}
+                className={linkButton}
+              >
+                Join their household
+              </button>
+            </p>
+          </>
+        ) : (
+          <div className="space-y-5">
+            <div className="rounded-control bg-surface-primary px-4 py-3.5">
+              <p className="text-sm text-content-secondary">
+                Ask the household owner to add this email on their Household
+                page:
+              </p>
+              <p className="mt-1 break-all text-base font-semibold text-content-primary">
+                {userEmail}
+              </p>
             </div>
-          )}
 
-          <button
-            type="submit"
-            disabled={isLoading}
-            className={`${buttonPrimary} w-full`}
-          >
-            {isLoading && <Loader2 className="size-4 animate-spin" aria-hidden />}
-            {isLoading ? "Setting up…" : "Set up household"}
-          </button>
-        </form>
+            <p
+              className="flex items-center gap-2 text-sm text-content-muted"
+              aria-live="polite"
+            >
+              <Loader2 className="size-4 animate-spin" aria-hidden />
+              Waiting to be added. This page updates automatically.
+            </p>
+
+            <button
+              type="button"
+              onClick={() => setMode("create")}
+              className={linkButton}
+            >
+              Set up my own household instead
+            </button>
+          </div>
+        )}
       </div>
     </main>
   );
