@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Check, CircleAlert, Loader2, Receipt, Wallet } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useHousehold } from "@/hooks/queries/useHousehold";
@@ -11,6 +11,8 @@ import { usePurchases } from "@/hooks/queries/usePurchases";
 import { supabase } from "@/lib/supabase";
 import { BackButton } from "@/app/components/ui/BackButton";
 
+// The bundle sizes on offer. Which ones can actually be bought depends on
+// how much allowance is left.
 const HOUR_BUNDLES = [5, 10, 20, 50];
 const RECENT_PURCHASES = 5;
 
@@ -45,24 +47,49 @@ export default function TopUpPage() {
 
   const household = data?.household;
   const { data: councilData } = useCouncil(activeLocation?.councilId ?? "");
+
+  // Price comes from the council, in pence. The 150 is only a fallback
+  // while it loads. The database works out the real price when you buy.
   const pricePerHour = councilData?.council?.pricePerHour ?? 150; // pence
+
   // The household's own allowance is the single source of truth; the
   // monthly reset job uses the same column
   const monthlyQuota = household?.monthlyQuota ?? 50;
   const usedThisMonth = household?.quotaUsedThisMonth ?? 0;
 
   const hoursBalance = household?.hoursBalance ?? 0;
+
+  // How many more hours can they buy this month? The cap covers hours
+  // already used plus hours still sitting in the balance, so buying can't
+  // sneak past the monthly allowance. The database checks the same,
+  // this is just so the page can tell the user up front.
   const remainingAllowance = Math.max(
     0,
     monthlyQuota - usedThisMonth - hoursBalance,
   );
 
+  // Only the first few purchases show until they ask for the rest
   const { data: purchasesData } = usePurchases(HOUSEHOLD?.id ?? "");
+
   const purchases = purchasesData?.purchases ?? [];
+
   const visiblePurchases = showAllPurchases
     ? purchases
     : purchases.slice(0, RECENT_PURCHASES);
 
+  // Show "Hours added" for a couple of seconds, then reset the form. The
+  // cleanup cancels the timer if they leave the page first.
+  useEffect(() => {
+    if (!purchased) return;
+    const timer = setTimeout(() => {
+      setPurchased(false);
+      setSelectedBundle(null);
+    }, 2000);
+    return () => clearTimeout(timer);
+  }, [purchased]);
+
+  // Bail out if the bundle isn't allowed or we're already mid-purchase.
+  // The button is disabled as well, this is a second guard.
   const handlePurchase = async () => {
     if (!selectedBundle || selectedBundle > remainingAllowance || isPurchasing)
       return;
@@ -83,14 +110,12 @@ export default function TopUpPage() {
         return;
       }
 
+      // Refetch so the balance and purchase history show the new numbers
       await queryClient.invalidateQueries({ queryKey: ["household"] });
       await queryClient.invalidateQueries({ queryKey: ["purchases"] });
 
       setPurchased(true);
-      setTimeout(() => {
-        setPurchased(false);
-        setSelectedBundle(null);
-      }, 2000);
+      
     } finally {
       setIsPurchasing(false);
     }
@@ -334,6 +359,7 @@ export default function TopUpPage() {
                       </p>
                     </div>
                     <p className="text-sm font-medium tabular-nums text-content-primary">
+                      {/* Show what was actually paid. Older rows without a price fall back to today's rate. */}
                       {gbp.format(
                         (purchase.pricePaidPence ??
                           purchase.hoursPurchased *
