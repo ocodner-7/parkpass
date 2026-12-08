@@ -1,8 +1,10 @@
 import { test, expect } from "@playwright/test";
 import { login } from "../helpers/auth";
+import { resetTestHours } from "../helpers/db";
 
 test.describe("Passes", () => {
   test.beforeEach(async ({ page, browserName }) => {
+    await resetTestHours(); // reset hours so tests never run out of hours to use
     await login(page, browserName);
     await page.goto("/dashboard/permits");
   });
