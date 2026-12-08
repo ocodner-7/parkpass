@@ -1,7 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { Clock, History, OctagonX, Plus, Ticket, XCircle } from "lucide-react";
+import {
+  Clock,
+  History,
+  OctagonX,
+  Plus,
+  Ticket,
+  XCircle,
+  RotateCcw,
+} from "lucide-react";
 import { AnimatePresence } from "motion/react";
 import { useLocationStore } from "@/store/locationStore";
 import { useHouseholdStore } from "@/store/householdStore";
@@ -52,7 +60,13 @@ const dayFormatter = new Intl.DateTimeFormat("en-GB", {
   month: "short",
 });
 
-function PassRow({ pass }: { pass: Pass }) {
+function PassRow({
+  pass,
+  onIssueAgain,
+}: {
+  pass: Pass;
+  onIssueAgain?: (pass: Pass) => void;
+}) {
   const status = statusConfig[pass.status];
   const StatusIcon = status.icon;
   const start = new Date(pass.startTime);
@@ -79,6 +93,17 @@ function PassRow({ pass }: { pass: Pass }) {
         <StatusIcon className="size-3.5" aria-hidden />
         <span className="sr-only sm:not-sr-only">{status.label}</span>
       </span>
+      {onIssueAgain && (
+        <button
+          type="button"
+          onClick={() => onIssueAgain(pass)}
+          aria-label={`Issue again for ${pass.registration}`}
+          className="inline-flex size-9 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-control border border-border-strong text-sm font-medium text-content-primary transition-colors hover:bg-surface-hover sm:w-auto sm:px-3"
+        >
+          <RotateCcw className="size-4" aria-hidden />
+          <span className="hidden sm:inline">Issue again</span>
+        </button>
+      )}
     </li>
   );
 }
@@ -126,6 +151,7 @@ function EmptyState({
 export default function PermitsPage() {
   const [activeTab, setActiveTab] = useState<Tab>("active");
   const [showModal, setShowModal] = useState(false);
+  const [repeatPass, setRepeatPass] = useState<Pass | null>(null);
   const { activeLocation } = useLocationStore();
   const { household: HOUSEHOLD } = useHouseholdStore();
 
@@ -140,6 +166,24 @@ export default function PermitsPage() {
   const activePasses = activePassesData?.activePasses ?? [];
   const passes = passesData?.passes ?? [];
   const historyPasses = passes.filter((p) => p.status !== "ACTIVE");
+
+  const repeatHours = repeatPass
+    ? Math.round(
+        (new Date(repeatPass.endTime).getTime() -
+          new Date(repeatPass.startTime).getTime()) /
+          3_600_000,
+      )
+    : 0;
+
+  const issueAgain = (pass: Pass) => {
+    setRepeatPass(pass);
+    setShowModal(true);
+  };
+
+  const closeModal = () => {
+    setShowModal(false);
+    setRepeatPass(null);
+  };
 
   const isLoading =
     activeTab === "active" ? isActivePassesLoading : isPassesLoading;
@@ -271,7 +315,7 @@ export default function PermitsPage() {
           ) : (
             <ul className="divide-y divide-border-subtle">
               {historyPasses.map((pass) => (
-                <PassRow key={pass.id} pass={pass} />
+                <PassRow key={pass.id} pass={pass} onIssueAgain={issueAgain}/>
               ))}
             </ul>
           )}
@@ -279,7 +323,13 @@ export default function PermitsPage() {
       </div>
 
       <AnimatePresence>
-        {showModal && <IssuePassModal onClose={() => setShowModal(false)} />}
+        {showModal && (
+          <IssuePassModal 
+            onClose={closeModal} 
+            initialRegistration={repeatPass?.registration}
+            initialDuration={repeatHours > 0 ? repeatHours : undefined}
+          />
+        )}
       </AnimatePresence>
     </>
   );

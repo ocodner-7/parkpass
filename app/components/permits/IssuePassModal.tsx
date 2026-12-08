@@ -25,6 +25,8 @@ import { ModalWrapper } from "../ui/ModalWrapper";
 
 interface IssuePassModalProps {
   onClose: () => void;
+  initialRegistration?: string;
+  initialDuration?: number;
 }
 
 const buttonPrimary =
@@ -84,17 +86,23 @@ function RadioDot({ selected }: { selected: boolean }) {
   );
 }
 
-export function IssuePassModal({ onClose }: IssuePassModalProps) {
+export function IssuePassModal({
+  onClose,
+  initialRegistration,
+  initialDuration,
+}: IssuePassModalProps) {
   const { activeLocation } = useLocationStore();
   const { household: HOUSEHOLD } = useHouseholdStore();
   const queryClient = useQueryClient();
 
-  const [registration, setRegistration] = useState("");
+  const [registration, setRegistration] = useState(initialRegistration ?? "");
   const [selectedVehicleId, setSelectedVehicleId] = useState<string | null>(
     null,
   );
-  const [useNewVehicle, setUseNewVehicle] = useState(false);
-  const [selectedDuration, setSelectedDuration] = useState<number | null>(null);
+  const [useNewVehicle, setUseNewVehicle] = useState(!!initialRegistration);
+  const [chosenDuration, setChosenDuration] = useState<number | null>(
+    initialDuration ?? null,
+  );
   const [startTimeMode, setStartTimeMode] = useState<StartTimeMode>("now");
   const [scheduledDate, setScheduledDate] = useState("");
   const [scheduledTime, setScheduledTime] = useState("");
@@ -110,6 +118,12 @@ export function IssuePassModal({ onClose }: IssuePassModalProps) {
   const { data: householdData } = useHousehold(HOUSEHOLD?.id ?? "");
   const hoursBalance = householdData?.household?.hoursBalance ?? 0;
 
+  // Only count the duration if the household can still afford it
+  const selectedDuration =
+    chosenDuration !== null && chosenDuration <= hoursBalance
+      ? chosenDuration
+      : null;
+
   const { data: vehiclesData } = useVehicles(HOUSEHOLD?.id ?? "");
   const householdVehicles = vehiclesData?.vehicles ?? [];
 
@@ -121,8 +135,11 @@ export function IssuePassModal({ onClose }: IssuePassModalProps) {
   const collapsedVehicles = householdVehicles.filter(
     (v, i) => i < VISIBLE_VEHICLES || v.id === selectedVehicleId,
   );
-  const hiddenVehicleCount = householdVehicles.length - collapsedVehicles.length;
-  const visibleVehicles = showAllVehicles ? householdVehicles : collapsedVehicles;
+  const hiddenVehicleCount =
+    householdVehicles.length - collapsedVehicles.length;
+  const visibleVehicles = showAllVehicles
+    ? householdVehicles
+    : collapsedVehicles;
   const finalRegistration = useNewVehicle
     ? registration
     : (selectedVehicle?.registration ?? "");
@@ -181,9 +198,7 @@ export function IssuePassModal({ onClose }: IssuePassModalProps) {
 
   return (
     <ModalWrapper onClose={onClose} titleId="issue-pass-title" size="lg">
-      <div
-        className="relative flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-card border border-border-default bg-surface-secondary shadow-2xl shadow-black/50"
-      >
+      <div className="relative flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-card border border-border-default bg-surface-secondary shadow-2xl shadow-black/50">
         {/* Header */}
         <div className="flex items-center justify-between border-b border-border-subtle px-5 py-4 sm:px-6">
           <h2
@@ -211,7 +226,11 @@ export function IssuePassModal({ onClose }: IssuePassModalProps) {
               Vehicle
             </legend>
 
-            <div role="radiogroup" aria-label="Vehicle source" className={`${segmentGroup} mb-3`}>
+            <div
+              role="radiogroup"
+              aria-label="Vehicle source"
+              className={`${segmentGroup} mb-3`}
+            >
               <button
                 type="button"
                 role="radio"
@@ -267,54 +286,59 @@ export function IssuePassModal({ onClose }: IssuePassModalProps) {
               </div>
             ) : (
               <>
-              <div role="radiogroup" aria-label="Saved vehicles" className="space-y-2">
-                {visibleVehicles.map((vehicle) => {
-                  const selected = selectedVehicleId === vehicle.id;
-                  return (
-                    <button
-                      key={vehicle.id}
-                      type="button"
-                      role="radio"
-                      aria-checked={selected}
-                      data-testid="vehicle-option"
-                      onClick={() => setSelectedVehicleId(vehicle.id)}
-                      className={`${optionBase} flex w-full items-center gap-3 px-3.5 py-3 ${
-                        selected ? optionSelected : optionIdle
-                      }`}
-                    >
-                      <NumberPlate
-                        registration={vehicle.registration}
-                        size="sm"
-                        className="shrink-0"
-                      />
-                      <span className="min-w-0 flex-1 truncate text-sm font-medium text-content-primary">
-                        {vehicle.nickname}
-                      </span>
-                      <RadioDot selected={selected} />
-                    </button>
-                  );
-                })}
-              </div>
-              {(hiddenVehicleCount > 0 || showAllVehicles) && householdVehicles.length > VISIBLE_VEHICLES && (
-                <button
-                  type="button"
-                  onClick={() => setShowAllVehicles((v) => !v)}
-                  aria-expanded={showAllVehicles}
-                  className="mt-2 inline-flex h-10 w-full cursor-pointer items-center justify-center gap-1.5 rounded-control text-sm font-medium text-accent transition-colors hover:bg-surface-hover hover:text-accent-hover"
+                <div
+                  role="radiogroup"
+                  aria-label="Saved vehicles"
+                  className="space-y-2"
                 >
-                  {showAllVehicles ? (
-                    <>
-                      <ChevronUp className="size-4" aria-hidden />
-                      Show fewer
-                    </>
-                  ) : (
-                    <>
-                      <ChevronDown className="size-4" aria-hidden />
-                      Show {hiddenVehicleCount} more
-                    </>
+                  {visibleVehicles.map((vehicle) => {
+                    const selected = selectedVehicleId === vehicle.id;
+                    return (
+                      <button
+                        key={vehicle.id}
+                        type="button"
+                        role="radio"
+                        aria-checked={selected}
+                        data-testid="vehicle-option"
+                        onClick={() => setSelectedVehicleId(vehicle.id)}
+                        className={`${optionBase} flex w-full items-center gap-3 px-3.5 py-3 ${
+                          selected ? optionSelected : optionIdle
+                        }`}
+                      >
+                        <NumberPlate
+                          registration={vehicle.registration}
+                          size="sm"
+                          className="shrink-0"
+                        />
+                        <span className="min-w-0 flex-1 truncate text-sm font-medium text-content-primary">
+                          {vehicle.nickname}
+                        </span>
+                        <RadioDot selected={selected} />
+                      </button>
+                    );
+                  })}
+                </div>
+                {(hiddenVehicleCount > 0 || showAllVehicles) &&
+                  householdVehicles.length > VISIBLE_VEHICLES && (
+                    <button
+                      type="button"
+                      onClick={() => setShowAllVehicles((v) => !v)}
+                      aria-expanded={showAllVehicles}
+                      className="mt-2 inline-flex h-10 w-full cursor-pointer items-center justify-center gap-1.5 rounded-control text-sm font-medium text-accent transition-colors hover:bg-surface-hover hover:text-accent-hover"
+                    >
+                      {showAllVehicles ? (
+                        <>
+                          <ChevronUp className="size-4" aria-hidden />
+                          Show fewer
+                        </>
+                      ) : (
+                        <>
+                          <ChevronDown className="size-4" aria-hidden />
+                          Show {hiddenVehicleCount} more
+                        </>
+                      )}
+                    </button>
                   )}
-                </button>
-              )}
               </>
             )}
           </fieldset>
@@ -325,7 +349,11 @@ export function IssuePassModal({ onClose }: IssuePassModalProps) {
               <Clock className="size-4 text-content-muted" aria-hidden />
               Duration
             </legend>
-            <div role="radiogroup" aria-label="Duration" className="grid grid-cols-3 gap-2">
+            <div
+              role="radiogroup"
+              aria-label="Duration"
+              className="grid grid-cols-3 gap-2"
+            >
               {(council?.availableDurations ?? [1, 2, 4, 8]).map((hours) => {
                 const selected = selectedDuration === hours;
                 const notEnoughHours = hours > hoursBalance;
@@ -336,7 +364,7 @@ export function IssuePassModal({ onClose }: IssuePassModalProps) {
                     role="radio"
                     aria-checked={selected}
                     disabled={notEnoughHours}
-                    onClick={() => setSelectedDuration(hours)}
+                    onClick={() => setChosenDuration(hours)}
                     className={`${optionBase} px-3 py-3 text-center ${
                       notEnoughHours
                         ? "cursor-not-allowed border-dashed border-border-default opacity-50"
@@ -367,10 +395,17 @@ export function IssuePassModal({ onClose }: IssuePassModalProps) {
           {/* Start time */}
           <fieldset>
             <legend className={legendClass}>
-              <CalendarClock className="size-4 text-content-muted" aria-hidden />
+              <CalendarClock
+                className="size-4 text-content-muted"
+                aria-hidden
+              />
               Start time
             </legend>
-            <div role="radiogroup" aria-label="Start time" className={`${segmentGroup} mb-3`}>
+            <div
+              role="radiogroup"
+              aria-label="Start time"
+              className={`${segmentGroup} mb-3`}
+            >
               <button
                 type="button"
                 role="radio"
@@ -394,7 +429,10 @@ export function IssuePassModal({ onClose }: IssuePassModalProps) {
             {startTimeMode === "scheduled" && (
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <label htmlFor="scheduled_date" className="block text-sm font-medium text-content-secondary">
+                  <label
+                    htmlFor="scheduled_date"
+                    className="block text-sm font-medium text-content-secondary"
+                  >
                     Date
                   </label>
                   <input
@@ -406,7 +444,10 @@ export function IssuePassModal({ onClose }: IssuePassModalProps) {
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <label htmlFor="scheduled_time" className="block text-sm font-medium text-content-secondary">
+                  <label
+                    htmlFor="scheduled_time"
+                    className="block text-sm font-medium text-content-secondary"
+                  >
                     Time
                   </label>
                   <input
@@ -422,7 +463,10 @@ export function IssuePassModal({ onClose }: IssuePassModalProps) {
 
             {endTimeValid && (
               <p className="mt-3 flex items-center gap-2 rounded-control bg-surface-primary px-3.5 py-2.5 text-sm text-content-secondary">
-                <Clock className="size-4 shrink-0 text-content-muted" aria-hidden />
+                <Clock
+                  className="size-4 shrink-0 text-content-muted"
+                  aria-hidden
+                />
                 <span>
                   Ends at{" "}
                   <span className="font-semibold tabular-nums text-content-primary">
@@ -473,7 +517,9 @@ export function IssuePassModal({ onClose }: IssuePassModalProps) {
             disabled={isLoading || !isValid}
             className={`${buttonPrimary} shrink-0 cursor-pointer`}
           >
-            {isLoading && <Loader2 className="size-4 animate-spin" aria-hidden />}
+            {isLoading && (
+              <Loader2 className="size-4 animate-spin" aria-hidden />
+            )}
             {isLoading ? "Issuing…" : "Issue pass"}
           </button>
         </div>
