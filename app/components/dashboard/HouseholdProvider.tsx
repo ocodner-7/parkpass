@@ -8,7 +8,7 @@ import { useRouter } from "next/navigation";
 
 // Wraps the dashboard. On load it works out who's signed in and which
 // household they're in, then fills the stores the rest of the app reads.
-// TODO: this is a few raw reads in an effect. It'd be tidier as one
+// TODO: this is a few raw reads in an effect. Would be tidier as one
 // useQuery, so the user gets fetched once and cached.
 export const HouseholdProvider = ({
   children,
