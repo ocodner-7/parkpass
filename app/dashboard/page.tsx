@@ -75,9 +75,6 @@ const shortDateFormatter = new Intl.DateTimeFormat("en-GB", {
 const buttonPrimary =
   "inline-flex h-11 items-center justify-center gap-2 rounded-control bg-accent-solid px-5 text-sm font-semibold text-white transition-colors hover:bg-accent-solid-hover";
 
-const buttonSecondary =
-  "inline-flex h-10 items-center justify-center gap-2 rounded-control border border-border-strong px-4 text-sm font-medium text-content-primary transition-colors hover:bg-surface-hover";
-
 /** Ticks on an interval so countdowns stay accurate between refetches. */
 function useNow(intervalMs = 30_000) {
   const [now, setNow] = useState(() => Date.now());

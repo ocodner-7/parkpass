@@ -34,7 +34,7 @@ export default function DashboardLayout({
           <main
             id="main-content"
             tabIndex={-1}
-            className="min-h-0 flex-1 overflow-y-auto px-4 pt-4 pb-[calc(5rem+env(safe-area-inset-bottom))] [scrollbar-gutter:stable] focus:outline-none sm:px-6 sm:pt-6 lg:px-8 lg:pb-0"
+            className="min-h-0 flex-1 overflow-y-auto px-4 pt-4 pb-[calc(5rem+env(safe-area-inset-bottom))] scrollbar-gutter-stable focus:outline-none sm:px-6 sm:pt-6 lg:px-8 lg:pb-0"
           >
             <PageTransition>{children}</PageTransition>
           </main>
