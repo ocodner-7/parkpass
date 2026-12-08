@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useState, type SubmitEvent } from "react";
 import { Car, CircleAlert, Loader2, Plus, Trash2, X } from "lucide-react";
 import { AnimatePresence } from "motion/react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -80,7 +80,7 @@ function AddVehicleModal({ onClose }: { onClose: () => void }) {
 
   const queryClient = useQueryClient();
 
-  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!isValid) return;
     setIsLoading(true);

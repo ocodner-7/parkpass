@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type SubmitEvent } from "react";
 import { useRouter } from "next/navigation";
 import { CircleAlert, Loader2, Ticket } from "lucide-react";
 import { supabase } from "@/lib/supabase";
@@ -72,7 +72,7 @@ export default function OnboardingPage() {
       </main>
     );
 
-  const handleCreateHousehold = async (e: FormEvent<HTMLFormElement>) => {
+  const handleCreateHousehold = async (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!householdName.trim()) return;
     setIsLoading(true);

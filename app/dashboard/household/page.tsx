@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useState, type SubmitEvent } from "react";
 import {
   CircleAlert,
   Crown,
@@ -118,7 +118,7 @@ function InviteMemberModal({ onClose }: { onClose: () => void }) {
 
   const isValid = email.includes("@") && email.includes(".");
 
-  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!isValid) return;
     setError("");

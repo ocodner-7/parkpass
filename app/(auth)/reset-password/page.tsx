@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useState, type SubmitEvent } from "react";
 import { useRouter } from "next/navigation";
 import {
   Check,
@@ -41,7 +41,7 @@ export default function ResetPasswordPage() {
   const passwordLongEnough = password.length >= MIN_PASSWORD_LENGTH;
   const mismatch = confirmPassword.length > 0 && password !== confirmPassword;
 
-  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!passwordLongEnough || password !== confirmPassword) return;
     setError("");
