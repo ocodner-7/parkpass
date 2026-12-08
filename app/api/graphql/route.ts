@@ -12,8 +12,6 @@ const resolvers = {
 
 const server = new ApolloServer<GraphQLContext>({ typeDefs, resolvers });
 
-// No CORS headers: the app calls this from its own origin, so other
-// websites have no reason to reach it
 const handler = startServerAndCreateNextHandler<NextRequest, GraphQLContext>(
   server,
   { context: createContext },

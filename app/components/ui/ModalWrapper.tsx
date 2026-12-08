@@ -46,20 +46,37 @@ export function ModalWrapper({
 }: ModalWrapperProps) {
   const reduceMotion = useReducedMotion();
   const isSheet = variant === "sheet";
+
+  // Confirmations use AlertDialog, so a click outside won't dismiss them
   const Root = variant === "alert" ? AlertDialog.Root : Dialog.Root;
 
+  // Sheets slide up from the bottom, dialogs fade and scale in. With
+  // reduced motion on, nothing moves and they just fade.
   const panelMotion = isSheet
     ? {
-        initial: { y: reduceMotion ? 0 : "100%", opacity: reduceMotion ? 0 : 1 },
+        initial: {
+          y: reduceMotion ? 0 : "100%",
+          opacity: reduceMotion ? 0 : 1,
+        },
         animate: { y: 0, opacity: 1 },
         exit: { y: reduceMotion ? 0 : "100%", opacity: reduceMotion ? 0 : 1 },
       }
     : {
-        initial: { opacity: 0, scale: reduceMotion ? 1 : 0.97, y: reduceMotion ? 0 : 16 },
+        initial: {
+          opacity: 0,
+          scale: reduceMotion ? 1 : 0.97,
+          y: reduceMotion ? 0 : 16,
+        },
         animate: { opacity: 1, scale: 1, y: 0 },
-        exit: { opacity: 0, scale: reduceMotion ? 1 : 0.97, y: reduceMotion ? 0 : 16 },
+        exit: {
+          opacity: 0,
+          scale: reduceMotion ? 1 : 0.97,
+          y: reduceMotion ? 0 : 16,
+        },
       };
 
+  // Always open. The parent decides whether this exists at all (inside
+  // AnimatePresence), and we just report when Base UI wants it closed.
   return (
     <Root
       open
@@ -93,6 +110,7 @@ export function ModalWrapper({
             <motion.div
               className="w-full"
               {...panelMotion}
+            //  A spring feels natural. With reduced motion there's no animation. 
               transition={
                 reduceMotion
                   ? { duration: 0 }

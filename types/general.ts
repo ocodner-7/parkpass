@@ -12,3 +12,4 @@ export type CouncilRow = {
   price_per_hour: number;
   requires_vehicle_reg: boolean;
 };
+export type Mode = "create" | "join";

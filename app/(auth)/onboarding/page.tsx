@@ -5,8 +5,8 @@ import { useRouter } from "next/navigation";
 import { CircleAlert, Loader2, Ticket } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { useQuery } from "@tanstack/react-query";
+import { type Mode } from "@/types/general";
 
-// Shared auth styles: keep these strings identical across the auth pages
 const authShell =
   "flex min-h-dvh items-center justify-center bg-surface-primary px-5 py-12";
 
@@ -23,8 +23,6 @@ const buttonPrimary =
 
 const linkButton =
   "cursor-pointer text-sm font-medium text-accent transition-colors hover:text-accent-hover hover:underline";
-
-type Mode = "create" | "join";
 
 const POLL_MS = 5000;
 

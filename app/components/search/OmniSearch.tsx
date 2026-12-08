@@ -136,6 +136,7 @@ export function OmniSearch() {
       "vehicles",
       HOUSEHOLD?.id ?? "",
     ]);
+    
     vehiclesData?.vehicles?.forEach((vehicle) => {
       if (
         vehicle.registration.toLowerCase().includes(q) ||

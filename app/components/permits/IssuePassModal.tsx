@@ -36,19 +36,20 @@ const inputClass =
   "h-11 w-full rounded-control border border-border-strong bg-surface-primary px-3.5 text-base text-content-primary placeholder:text-content-muted transition-colors focus-visible:outline-none focus:border-accent focus:ring-3 focus:ring-accent/25 aria-invalid:border-danger aria-invalid:focus:ring-danger/25 sm:text-sm";
 
 // Same selectable-card treatment as the top up bundles
-const optionBase =
+const optionBaseClass =
   "relative cursor-pointer rounded-control border text-left transition-colors";
-const optionIdle =
+const optionIdleClass =
   "border-border-default bg-surface-secondary hover:border-border-strong hover:bg-surface-hover";
-const optionSelected = "border-accent bg-accent-subtle ring-1 ring-accent";
+const optionSelectedClass = "border-accent bg-accent-subtle ring-1 ring-accent";
 
 // Segmented control for binary choices
-const segmentGroup =
+const segmentGroupClass =
   "grid grid-cols-2 gap-1 rounded-control bg-surface-primary p-1";
-const segmentBase =
+const segmentBaseClass =
   "h-9 cursor-pointer rounded-[calc(var(--radius-control)-4px)] text-sm font-medium transition-colors";
-const segmentIdle = "text-content-muted hover:text-content-primary";
-const segmentSelected = "bg-surface-elevated text-content-primary shadow-sm";
+const segmentIdleClass = "text-content-muted hover:text-content-primary";
+const segmentSelectedClass =
+  "bg-surface-elevated text-content-primary shadow-sm";
 
 const VISIBLE_VEHICLES = 4;
 
@@ -95,10 +96,16 @@ export function IssuePassModal({
   const { household: HOUSEHOLD } = useHouseholdStore();
   const queryClient = useQueryClient();
 
+  // The form's inputs: which vehicle, how long, and when. Everything else
+  // (end time, whether it's valid, the final reg) is worked out during
+  // render below, so there's nothing extra to keep in sync.
   const [registration, setRegistration] = useState(initialRegistration ?? "");
   const [selectedVehicleId, setSelectedVehicleId] = useState<string | null>(
     null,
   );
+
+  // "Issue again" button opens this with a reg already filled in, so we start on
+  // "Enter a reg". That works even if the vehicle isn't saved to the household.
   const [useNewVehicle, setUseNewVehicle] = useState(!!initialRegistration);
   const [chosenDuration, setChosenDuration] = useState<number | null>(
     initialDuration ?? null,
@@ -115,10 +122,13 @@ export function IssuePassModal({
   const { data: councilData } = useCouncil(activeLocation?.councilId ?? "");
   const council = councilData?.council;
 
+  // We need the balance to disable durations they can't afford
   const { data: householdData } = useHousehold(HOUSEHOLD?.id ?? "");
   const hoursBalance = householdData?.household?.hoursBalance ?? 0;
 
-  // Only count the duration if the household can still afford it
+  //chosenDuration is what they clicked. selectedDuration is what we
+  // actually use, so if the household's balance can't cover it (say after clicking "Issue
+  // again") it quietly counts as unselected.
   const selectedDuration =
     chosenDuration !== null && chosenDuration <= hoursBalance
       ? chosenDuration
@@ -135,27 +145,27 @@ export function IssuePassModal({
   const collapsedVehicles = householdVehicles.filter(
     (v, i) => i < VISIBLE_VEHICLES || v.id === selectedVehicleId,
   );
-  const hiddenVehicleCount =
-    householdVehicles.length - collapsedVehicles.length;
-  const visibleVehicles = showAllVehicles
-    ? householdVehicles
-    : collapsedVehicles;
-  const finalRegistration = useNewVehicle
-    ? registration
-    : (selectedVehicle?.registration ?? "");
 
-  const startTime =
-    startTimeMode === "now"
+  const hiddenVehicleCount = householdVehicles.length - collapsedVehicles.length;
+
+  const visibleVehicles = showAllVehicles ? householdVehicles : collapsedVehicles;
+
+  const finalRegistration = useNewVehicle ? registration: (selectedVehicle?.registration ?? "");
+
+  // "Start now" uses the current time. For a later pass we build the date
+  // from the two inputs.
+  const startTime = startTimeMode === "now"
       ? new Date()
       : new Date(`${scheduledDate}T${scheduledTime}`);
+
   const endTime = selectedDuration
     ? new Date(startTime.getTime() + selectedDuration * 60 * 60 * 1000)
     : null;
+
   const endTimeValid = endTime && !Number.isNaN(endTime.getTime());
 
-  const isValid =
-    finalRegistration &&
-    selectedDuration &&
+  // Everything we need before the button lights up
+  const isValid = finalRegistration && selectedDuration &&
     (startTimeMode === "now" || (scheduledDate && scheduledTime));
 
   const formatDuration = (hours: number) =>
@@ -190,12 +200,16 @@ export function IssuePassModal({
       return fail(issueError.message);
     }
 
+    // Refetch rather than patching the cache by hand. The passes list, the
+    // balance and the location's pass count have all just changed.
     await queryClient.invalidateQueries({ queryKey: ["active-passes"] });
     await queryClient.invalidateQueries({ queryKey: ["household"] });
     await queryClient.invalidateQueries({ queryKey: ["locations"] });
     onClose();
   };
 
+  // ModalWrapper (Base UI) handles the dialog accessibility: focus trap,
+  // Escape, focus return etc.
   return (
     <ModalWrapper onClose={onClose} titleId="issue-pass-title" size="lg">
       <div className="relative flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-card border border-border-default bg-surface-secondary shadow-2xl shadow-black/50">
@@ -229,14 +243,14 @@ export function IssuePassModal({
             <div
               role="radiogroup"
               aria-label="Vehicle source"
-              className={`${segmentGroup} mb-3`}
+              className={`${segmentGroupClass} mb-3`}
             >
               <button
                 type="button"
                 role="radio"
                 aria-checked={!useNewVehicle}
                 onClick={() => setUseNewVehicle(false)}
-                className={`${segmentBase} ${!useNewVehicle ? segmentSelected : segmentIdle}`}
+                className={`${segmentBaseClass} ${!useNewVehicle ? segmentSelectedClass : segmentIdleClass}`}
               >
                 Saved vehicles
               </button>
@@ -245,7 +259,7 @@ export function IssuePassModal({
                 role="radio"
                 aria-checked={useNewVehicle}
                 onClick={() => setUseNewVehicle(true)}
-                className={`${segmentBase} ${useNewVehicle ? segmentSelected : segmentIdle}`}
+                className={`${segmentBaseClass} ${useNewVehicle ? segmentSelectedClass : segmentIdleClass}`}
               >
                 Enter a reg
               </button>
@@ -301,8 +315,8 @@ export function IssuePassModal({
                         aria-checked={selected}
                         data-testid="vehicle-option"
                         onClick={() => setSelectedVehicleId(vehicle.id)}
-                        className={`${optionBase} flex w-full items-center gap-3 px-3.5 py-3 ${
-                          selected ? optionSelected : optionIdle
+                        className={`${optionBaseClass} flex w-full items-center gap-3 px-3.5 py-3 ${
+                          selected ? optionSelectedClass : optionIdleClass
                         }`}
                       >
                         <NumberPlate
@@ -349,6 +363,7 @@ export function IssuePassModal({
               <Clock className="size-4 text-content-muted" aria-hidden />
               Duration
             </legend>
+            {/* Durations that are too long are disabled, not hidden, so people can see why */}
             <div
               role="radiogroup"
               aria-label="Duration"
@@ -365,12 +380,12 @@ export function IssuePassModal({
                     aria-checked={selected}
                     disabled={notEnoughHours}
                     onClick={() => setChosenDuration(hours)}
-                    className={`${optionBase} px-3 py-3 text-center ${
+                    className={`${optionBaseClass} px-3 py-3 text-center ${
                       notEnoughHours
                         ? "cursor-not-allowed border-dashed border-border-default opacity-50"
                         : selected
-                          ? optionSelected
-                          : optionIdle
+                          ? optionSelectedClass
+                          : optionIdleClass
                     }`}
                   >
                     <span className="block text-base font-semibold tabular-nums text-content-primary">
@@ -404,14 +419,14 @@ export function IssuePassModal({
             <div
               role="radiogroup"
               aria-label="Start time"
-              className={`${segmentGroup} mb-3`}
+              className={`${segmentGroupClass} mb-3`}
             >
               <button
                 type="button"
                 role="radio"
                 aria-checked={startTimeMode === "now"}
                 onClick={() => setStartTimeMode("now")}
-                className={`${segmentBase} ${startTimeMode === "now" ? segmentSelected : segmentIdle}`}
+                className={`${segmentBaseClass} ${startTimeMode === "now" ? segmentSelectedClass : segmentIdleClass}`}
               >
                 Start now
               </button>
@@ -420,7 +435,7 @@ export function IssuePassModal({
                 role="radio"
                 aria-checked={startTimeMode === "scheduled"}
                 onClick={() => setStartTimeMode("scheduled")}
-                className={`${segmentBase} ${startTimeMode === "scheduled" ? segmentSelected : segmentIdle}`}
+                className={`${segmentBaseClass} ${startTimeMode === "scheduled" ? segmentSelectedClass : segmentIdleClass}`}
               >
                 Schedule for later
               </button>
@@ -493,6 +508,7 @@ export function IssuePassModal({
 
         {/* Footer */}
         <div className="flex items-center justify-between gap-4 border-t border-border-subtle bg-surface-secondary px-5 py-4 sm:px-6">
+          {/* aria-live so a screen reader hears the summary update as they choose */}
           <div className="min-w-0 text-sm" aria-live="polite">
             {finalRegistration && selectedDuration ? (
               <>
