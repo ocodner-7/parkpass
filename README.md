@@ -45,6 +45,7 @@ Accessibility was treated as a requirement, not an after-thought:
 | Tailwind CSS v4 | Utility-first styling with a token-based design system via `@theme` |
 | Base UI | Accessible dialog primitives |
 | Motion | Page transitions and modal animations, with reduced-motion support |
+| Leaflet + react-leaflet | Address map, loaded client-side only because Leaflet reads `window` on import |
 | Playwright + axe | End-to-end and accessibility testing |
 | Vitest | Unit tests for the client stores |
 
@@ -59,6 +60,7 @@ Accessibility was treated as a requirement, not an after-thought:
 - **Issuing passes:** for saved or newly entered vehicles, with council-specific durations and prices, live countdowns, and durations you can't afford disabled
 - **Issue again:** repeat a past pass from the history tab, with the vehicle and duration prefilled
 - **Council rules card:** the borough's visitor parking rules, shown on the dashboard
+- **Location map:** the household's address on a map beside the rules card, with loading and error states, using OpenStreetMap data via CARTO Basemaps
 - **Getting started strip:** a one-line checklist (add address, buy hours, add a vehicle, issue a pass) that highlights the next step and disappears after the first pass
 - **Household management:** owners add or remove existing users by email (up to 6 members), and members see the household read-only
 - **Saved vehicles**, shown as UK number plates
@@ -102,7 +104,7 @@ Passes are marked expired by a Postgres function called when passes are queried,
 
 ## Testing
 
-- **End-to-end:** 20 Playwright tests (Chromium) cover sign-in, onboarding, address, vehicles, passes, household and top-up flows.
+- **End-to-end:** Playwright tests, run in Chromium, Firefox and WebKit, cover sign-in, onboarding, address, vehicles, passes, household and top-up flows.
 - **Accessibility:** axe scans on every page and the main dialog.
 - **Test data:** the pass test resets its own household's hours through the Supabase admin client before it runs, so it doesn't depend on what earlier runs left behind. The helper refuses to run against the production project.
 - **Unit:** Vitest covers the Zustand stores.
@@ -120,7 +122,7 @@ The e2e suite found real bugs along the way, including a flash of the empty stat
 - **Passes aren't enforceable.** That would need a real council integration, and the council data here is representative, not real council rules.
 - **Addresses are typed manually.** A postcode-to-address lookup would autofill them.
 - **Search only covers data already loaded.** A server-side search query would be more complete.
-- **E2E runs locally, in Chromium only.** The next step is running it in CI across browsers.
+- **E2E runs locally across Chromium, Firefox and WebKit, not in CI.** The next step is running it in CI.
 
 ## Running locally
 
@@ -139,7 +141,10 @@ NEXT_PUBLIC_SUPABASE_URL=your_supabase_url
 NEXT_PUBLIC_SUPABASE_ANON_KEY=your_anon_key
 SUPABASE_SERVICE_ROLE_KEY=your_service_role_key
 NEXT_PUBLIC_APP_URL=http://localhost:3000
+NEXT_PUBLIC_CARTO_KEY=your_carto_basemaps_key
 ```
+
+The map tiles come from CARTO Basemaps, which needs a free API key. Create one and restrict it to `localhost`. Without it the map shows an "API key required" watermark.
 
 Set up the database in the Supabase SQL editor, in this order:
 
@@ -216,8 +221,8 @@ TEST_SUPABASE_SERVICE_ROLE_KEY=your_dev_service_role_key
 The service role key is only used by the helper that resets the test household's hours. Keep `.env.test` out of git, and never point it at a production project.
 
 ```bash
-npx playwright test --project=chromium
-npx playwright test tests/a11y.spec.ts --project=chromium
+npx playwright test
+npx playwright test tests/a11y.spec.ts
 ```
 
 ## Author
