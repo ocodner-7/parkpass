@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type SubmitEvent } from "react";
+import { use, useState, type SubmitEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { CircleAlert, Eye, EyeOff, Loader2, Ticket } from "lucide-react";
@@ -24,9 +24,19 @@ const buttonPrimary =
 const textLink =
   "font-medium text-accent transition-colors hover:text-accent-hover hover:underline";
 
-export default function LoginPage() {
+export default function LoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+}) {
   const router = useRouter();
-  const [email, setEmail] = useState("");
+
+  // Onboarding's "use a different account" link passes the email it was
+  // signed in with, so the form starts with that filled in. Never the password.
+  const { email: emailParam } = use(searchParams);
+  const [email, setEmail] = useState(
+    typeof emailParam === "string" ? emailParam : "",
+  );
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");

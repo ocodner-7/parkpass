@@ -6,6 +6,8 @@ import { CircleAlert, Loader2, Ticket } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { useQuery } from "@tanstack/react-query";
 import { type Mode } from "@/types/general";
+import { useHouseholdStore } from "@/store/householdStore";
+import { useLocationStore } from "@/store/locationStore";
 
 const authShell =
   "flex min-h-dvh items-center justify-center bg-surface-primary px-5 py-12";
@@ -32,6 +34,9 @@ export default function OnboardingPage() {
   const [householdName, setHouseholdName] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
+  const [isSwitching, setIsSwitching] = useState(false);
+  const { clearHousehold } = useHouseholdStore();
+  const { clearLocation } = useLocationStore();
 
   const { data: membership, isPending: isChecking } = useQuery({
     queryKey: ["onboarding-membership"],
@@ -87,6 +92,19 @@ export default function OnboardingPage() {
     }
 
     router.replace("/dashboard");
+  };
+
+  // Signed-in people get bounced away from /login, so sign out first. Same
+  // cleanup as the avatar menu's log out, then hand the email to the login page.
+  const handleSwitchAccount = async () => {
+    if (isSwitching) return;
+    setIsSwitching(true);
+    await supabase.auth.signOut();
+    clearHousehold();
+    clearLocation();
+    router.replace(
+      userEmail ? `/login?email=${encodeURIComponent(userEmail)}` : "/login",
+    );
   };
 
   return (
@@ -194,6 +212,25 @@ export default function OnboardingPage() {
             </button>
           </div>
         )}
+
+        <div className="mt-6 border-t border-border-subtle pt-5 text-center text-sm text-content-secondary">
+          {userEmail && (
+            <p className="mb-1 break-all">
+              Signed in as{" "}
+              <span className="font-medium text-content-primary">
+                {userEmail}
+              </span>
+            </p>
+          )}
+          <button
+            type="button"
+            onClick={handleSwitchAccount}
+            disabled={isSwitching}
+            className={`${linkButton} disabled:cursor-not-allowed disabled:opacity-60`}
+          >
+            {isSwitching ? "Signing out…" : "Sign in with a different account"}
+          </button>
+        </div>
       </div>
     </main>
   );

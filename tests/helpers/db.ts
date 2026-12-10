@@ -54,3 +54,51 @@ export async function resetTestHours(hours = 10) {
 
   if (updateError) throw updateError;
 }
+
+// A real user with no household, so signing in lands on /onboarding.
+// Created and deleted per test so nothing is left behind in the dev project.
+function getAdminClient() {
+  const url = process.env.TEST_SUPABASE_URL;
+  const serviceKey = process.env.TEST_SUPABASE_SERVICE_ROLE_KEY;
+
+  if (!url || !serviceKey) {
+    throw new Error(
+      "Needs TEST_SUPABASE_URL and TEST_SUPABASE_SERVICE_ROLE_KEY in .env.test",
+    );
+  }
+
+  if (url.includes(PRD_PROJECT_REF)) {
+    throw new Error("Refusing to run: TEST_SUPABASE_URL points at production");
+  }
+
+  return createClient(url, serviceKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+}
+
+export async function createUserWithoutHousehold() {
+  const admin = getAdminClient();
+  const email = `pw-onboarding-${Date.now()}@example.com`;
+  const password = `Pw-${crypto.randomUUID()}`;
+
+  const { data, error } = await admin.auth.admin.createUser({
+    email,
+    password,
+    email_confirm: true,
+    user_metadata: { first_name: "Playwright", last_name: "Onboarding" },
+  });
+
+  if (error || !data.user) throw error ?? new Error("Could not create user");
+  return { id: data.user.id, email, password };
+}
+
+export async function deleteTestUser(userId: string) {
+  const admin = getAdminClient();
+
+  // The sign-up trigger creates a profile row, so remove it first in case
+  // the foreign key doesn't cascade
+  await admin.from("profiles").delete().eq("id", userId);
+
+  const { error } = await admin.auth.admin.deleteUser(userId);
+  if (error) throw error;
+}
