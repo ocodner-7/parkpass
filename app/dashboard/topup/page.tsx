@@ -115,7 +115,6 @@ export default function TopUpPage() {
       await queryClient.invalidateQueries({ queryKey: ["purchases"] });
 
       setPurchased(true);
-      
     } finally {
       setIsPurchasing(false);
     }
@@ -138,7 +137,7 @@ export default function TopUpPage() {
         </p>
       </header>
 
-      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-8">
+      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-stretch lg:gap-8">
         <div>
           {/* Summary strip */}
           <section
@@ -324,7 +323,10 @@ export default function TopUpPage() {
         </div>
 
         {/* History */}
-        <section aria-labelledby="history-heading" className="mt-12 lg:mt-0">
+        <section
+          aria-labelledby="history-heading"
+          className="mt-12 lg:mt-0 lg:flex lg:flex-col"
+        >
           <h2
             id="history-heading"
             className="mb-3 text-base font-semibold text-content-primary"
@@ -338,49 +340,55 @@ export default function TopUpPage() {
               Hours you buy will show here.
             </p>
           ) : (
-            <>
-              <ul className={`${cardClass} divide-y divide-border-subtle`}>
-                {visiblePurchases.map((purchase) => (
-                  <li
-                    key={purchase.id}
-                    className="flex items-center gap-3 px-4 py-3 sm:px-5"
-                  >
-                    <span className="grid size-9 shrink-0 place-items-center rounded-control bg-surface-elevated text-content-secondary">
-                      <Receipt className="size-4" aria-hidden />
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <p className="text-sm font-medium text-content-primary">
-                        {purchase.hoursPurchased} hrs
-                      </p>
-                      <p className="text-sm text-content-muted">
-                        {purchaseDateFormatter.format(
-                          new Date(purchase.createdAt),
+            <div className="lg:relative lg:mb-2 lg:min-h-0 lg:flex-1">
+              <div className="lg:absolute lg:inset-0 lg:flex lg:flex-col">
+                <ul
+                  tabIndex={0}
+                  aria-label="Purchase history"
+                  className={`${cardClass} divide-y divide-border-subtle lg:min-h-0 lg:overflow-y-auto`}
+                >
+                  {visiblePurchases.map((purchase) => (
+                    <li
+                      key={purchase.id}
+                      className="flex items-center gap-3 px-4 py-3 sm:px-5"
+                    >
+                      <span className="grid size-9 shrink-0 place-items-center rounded-control bg-surface-elevated text-content-secondary">
+                        <Receipt className="size-4" aria-hidden />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm font-medium text-content-primary">
+                          {purchase.hoursPurchased} hrs
+                        </p>
+                        <p className="text-sm text-content-muted">
+                          {purchaseDateFormatter.format(
+                            new Date(purchase.createdAt),
+                          )}
+                        </p>
+                      </div>
+                      <p className="text-sm font-medium tabular-nums text-content-primary">
+                        {/* Show what was actually paid. Older rows without a price fall back to today's rate. */}
+                        {gbp.format(
+                          (purchase.pricePaidPence ??
+                            purchase.hoursPurchased *
+                              (councilData?.council?.pricePerHour ?? 0)) / 100,
                         )}
                       </p>
-                    </div>
-                    <p className="text-sm font-medium tabular-nums text-content-primary">
-                      {/* Show what was actually paid. Older rows without a price fall back to today's rate. */}
-                      {gbp.format(
-                        (purchase.pricePaidPence ??
-                          purchase.hoursPurchased *
-                            (councilData?.council?.pricePerHour ?? 0)) / 100,
-                      )}
-                    </p>
-                  </li>
-                ))}
-              </ul>
-              {purchases.length > RECENT_PURCHASES && (
-                <button
-                  type="button"
-                  onClick={() => setShowAllPurchases((v) => !v)}
-                  className="mt-2 inline-flex h-10 cursor-pointer items-center rounded-control px-2 -ml-2 text-sm font-medium text-accent transition-colors hover:text-accent-hover"
-                >
-                  {showAllPurchases
-                    ? "Show recent only"
-                    : `Show all ${purchases.length} purchases`}
-                </button>
-              )}
-            </>
+                    </li>
+                  ))}
+                </ul>
+                {purchases.length > RECENT_PURCHASES && (
+                  <button
+                    type="button"
+                    onClick={() => setShowAllPurchases((v) => !v)}
+                    className="mt-2 inline-flex h-10 shrink-0 cursor-pointer items-center self-start rounded-control px-2 -ml-2 text-sm font-medium text-accent transition-colors hover:text-accent-hover"
+                  >
+                    {showAllPurchases
+                      ? "Show recent only"
+                      : `Show all ${purchases.length} purchases`}
+                  </button>
+                )}
+              </div>
+            </div>
           )}
         </section>
       </div>
