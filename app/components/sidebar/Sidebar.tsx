@@ -207,7 +207,7 @@ export const Sidebar = () => {
             id="members-heading"
             className="pb-2 text-sm font-semibold text-content-secondary"
           >
-            Members
+            Household Members
           </h2>
           <ul className="space-y-1">
             {members.map((m) => (
