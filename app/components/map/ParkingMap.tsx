@@ -19,7 +19,7 @@ export default function ParkingMap({ latitude, longitude, label }: Props) {
   return (
     <div className="relative flex min-h-0 flex-1 flex-col">
       <div
-        role="img"
+        role="group"
         aria-label={label}
         className="relative isolate h-48 overflow-hidden rounded-xl lg:h-auto lg:min-h-32 lg:flex-1"
       >

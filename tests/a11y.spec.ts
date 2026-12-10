@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
-// WCAG 2.1 A and AA 
+// WCAG 2.1 A and AA
 const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
 
 async function expectNoViolations(page: Page) {
@@ -12,7 +12,7 @@ async function expectNoViolations(page: Page) {
     where: v.nodes.slice(0, 3).map((n) => n.html.slice(0, 140)),
   }));
   expect(summary).toEqual([]);
-};
+}
 
 async function signIn(page: Page) {
   // Rename these to match the variables already in your .env.test
@@ -53,9 +53,13 @@ test.describe("Accessibility: signed in", () => {
   ]) {
     test(`${path} has no WCAG violations`, async ({ page }) => {
       await page.goto(path);
-      // Let queries settle so skeletons are replaced by real content
       await page.waitForLoadState("networkidle");
-      await page.pause();
+      if (path === "/dashboard") {
+        // The map loads after the page, so wait for it to be there
+        await expect(
+          page.getByRole("group", { name: /Map showing/ }),
+        ).toBeVisible();
+      }
       await expectNoViolations(page);
     });
   }
