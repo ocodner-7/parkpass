@@ -6,7 +6,7 @@ import { Card } from "../ui/Card";
 import { usePostcodeLocation } from "@/hooks/queries/usePostcodeLocation";
 
 const MapSkeleton = () => (
-  <div className="h-48 animate-pulse rounded-xl bg-surface-elevated" />
+  <div className="h-48 animate-pulse rounded-xl bg-surface-elevated lg:h-auto lg:min-h-32 lg:flex-1" />
 );
 
 // Leaflet reads `window` on import, so it can't render on the server
@@ -28,7 +28,7 @@ export function LocationMapCard({ postcode, addressLine1, className = "" }: Prop
   if (isError) return null;
 
   return (
-    <Card aria-labelledby="map-heading" className={`p-5 ${className}`}>
+    <Card aria-labelledby="map-heading" className={`flex flex-col p-5 ${className}`}>
       <h2 id="map-heading" className="text-base font-semibold text-content-primary">
         Your address
       </h2>

@@ -120,3 +120,7 @@ body {
     outline-offset: 2px;
   }
 }
+
+@media (min-width: 2560px) { html { font-size: 125%; } }
+@media (min-width: 3200px) { html { font-size: 150%; } }
+@media (min-width: 3800px) { html { font-size: 175%; } }

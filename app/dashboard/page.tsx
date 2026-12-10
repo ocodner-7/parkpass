@@ -217,7 +217,7 @@ function RulesCard({ council }: { council?: Council | null }) {
   ];
 
   return (
-    <Card aria-labelledby="rules-heading" className="p-5">
+    <Card aria-labelledby="rules-heading" className="flex flex-col p-5">
       <div className="mb-4 flex items-baseline justify-between gap-3">
         <h2
           id="rules-heading"
@@ -227,7 +227,7 @@ function RulesCard({ council }: { council?: Council | null }) {
         </h2>
         <p className="text-xs text-content-muted">Example rules</p>
       </div>
-      <dl className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">
+      <dl className="grid flex-1 grid-cols-1 content-between gap-x-6 gap-y-4 sm:grid-cols-2">
         {rules.map(({ icon: Icon, label, value }) => (
           <div key={label}>
             <dt className="flex items-center gap-2 text-xs text-content-muted">
@@ -449,7 +449,7 @@ function HoursCard({
   return (
     <section
       aria-labelledby="hours-heading"
-      className={`flex flex-col rounded-card bg-sign-blue p-5 text-white shadow-card ${className}`}
+      className={`@container flex flex-col rounded-card bg-sign-blue p-5 text-white shadow-card ${className}`}
     >
       <div className="flex items-baseline justify-between gap-3">
         <h2 id="hours-heading" className="text-sm font-medium text-white/80">
@@ -529,8 +529,8 @@ function HoursCard({
         </>
       )}
 
-      <div className="mt-auto flex items-center justify-between gap-4 border-t border-white/15 pt-4">
-        <p className="text-sm text-white/80">
+      <div className="mt-auto flex flex-wrap items-center justify-between gap-x-3 gap-y-3 border-t border-white/15 pt-4">
+        <p className="whitespace-nowrap text-sm text-white/80">
           {passesLoading ? (
             <span className="inline-block h-4 w-28 animate-pulse rounded bg-white/15 align-middle" />
           ) : (
@@ -538,15 +538,19 @@ function HoursCard({
               <span className="font-semibold tabular-nums text-white">
                 {passesThisMonth}
               </span>{" "}
-              {passesThisMonth === 1 ? "pass" : "passes"} used this month
+              {passesThisMonth === 1 ? "pass" : "passes"}
+              <span className="hidden @sm:inline"> used</span> this month
             </>
           )}
         </p>
         <Link
           href="/dashboard/topup"
-          className="inline-flex h-10 items-center justify-center rounded-control bg-white px-4 text-sm font-semibold text-sign-blue transition-colors hover:bg-white/90"
+          aria-label="Top up hours"
+          className="ml-auto inline-flex h-10 shrink-0 items-center justify-center whitespace-nowrap rounded-control bg-white px-3 text-sm font-semibold text-sign-blue transition-colors hover:bg-white/90 @xs:px-4"
         >
-          Top up hours
+          <span>
+            Top up<span className="hidden @xs:inline"> hours</span>
+          </span>
         </Link>
       </div>
     </section>
