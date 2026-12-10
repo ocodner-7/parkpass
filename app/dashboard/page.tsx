@@ -544,7 +544,7 @@ function HoursCard({
     {
       label: "Left to buy",
       value: buyable,
-      dot: "border bg-black/25 ring-1 ring-white/40",
+      dot: "border bg-black/25",
     },
   ];
 
