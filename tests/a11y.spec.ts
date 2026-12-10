@@ -15,7 +15,6 @@ async function expectNoViolations(page: Page) {
 }
 
 async function signIn(page: Page) {
-  // Rename these to match the variables already in your .env.test
   const email = process.env.TEST_USER_EMAIL;
   const password = process.env.TEST_USER_PASSWORD;
   if (!email || !password) {
@@ -23,9 +22,20 @@ async function signIn(page: Page) {
   }
 
   await page.goto("/login");
-  await page.getByLabel("Email address").fill(email);
+
+  const emailInput = page.getByLabel("Email address");
   // exact, so it doesn't also match the "Show password" button
-  await page.getByLabel("Password", { exact: true }).fill(password);
+  const passwordInput = page.getByLabel("Password", { exact: true });
+
+  // Hydration can reset a controlled input that was filled too early, so
+  // keep filling until the value has stuck
+  await expect(async () => {
+    await emailInput.fill(email);
+    await passwordInput.fill(password);
+    await expect(emailInput).toHaveValue(email);
+    await expect(passwordInput).toHaveValue(password);
+  }).toPass();
+
   await page.getByRole("button", { name: "Sign in" }).click();
   await page.waitForURL("**/dashboard");
 }
@@ -50,7 +60,7 @@ test.describe("Accessibility: signed in", () => {
     "/dashboard/vehicles",
     "/dashboard/household",
     "/dashboard/topup",
-  ]) { 
+  ]) {
     test(`${path} has no WCAG violations`, async ({ page }) => {
       await page.goto(path);
       await page.waitForLoadState("networkidle");
