@@ -356,10 +356,12 @@ export default function HouseholdPage() {
 
   return (
     <>
-      <div className="mx-auto max-w-3xl pb-8">
-        <BackButton />
+      <div className="mx-auto max-w-3xl pb-8 lg:flex lg:h-full lg:flex-col">
+        <div className="lg:shrink-0">
+          <BackButton />
+        </div>
 
-        <header className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <header className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between lg:shrink-0">
           <div className="flex items-center gap-3">
             <span className="grid size-11 shrink-0 place-items-center rounded-control bg-household/15 text-household">
               <Users className="size-5" aria-hidden />
@@ -380,7 +382,11 @@ export default function HouseholdPage() {
                   </>
                 )}
               </p>
-              {!isOwner && !isLoading && <p className="mt-0.5 text-xs text-content-muted">Only the owner can add or remove members.</p>}
+              {!isOwner && !isLoading && (
+                <p className="mt-0.5 text-xs text-content-muted">
+                  Only the owner can add or remove members.
+                </p>
+              )}
             </div>
           </div>
           {isOwner && (
@@ -427,7 +433,11 @@ export default function HouseholdPage() {
             </p>
           </div>
         ) : (
-          <ul className={`${cardClass} divide-y divide-border-subtle`}>
+          <ul
+            tabIndex={0}
+            aria-label="Household members"
+            className={`${cardClass} divide-y divide-border-subtle lg:min-h-0 lg:overflow-y-auto`}
+          >
             {members.map((member) => (
               <MemberRow
                 key={member.id}

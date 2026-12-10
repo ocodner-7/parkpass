@@ -198,10 +198,12 @@ export default function PermitsPage() {
 
   return (
     <>
-      <div className="mx-auto max-w-3xl pb-8">
-        <BackButton />
+      <div className="mx-auto max-w-3xl pb-8 lg:flex lg:h-full lg:flex-col">
+        <div className="lg:shrink-0">
+          <BackButton />
+        </div>
 
-        <header className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <header className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between lg:shrink-0">
           <div className="flex items-center gap-3">
             <span className="grid size-11 shrink-0 place-items-center rounded-control bg-accent/15 text-accent">
               <Ticket className="size-5" aria-hidden />
@@ -271,8 +273,9 @@ export default function PermitsPage() {
         <div
           id="passes-panel"
           role="tabpanel"
+          tabIndex={0}
           aria-labelledby={`tab-${activeTab}`}
-          className={cardClass}
+          className={`${cardClass} lg:min-h-0 lg:overflow-y-auto`}
         >
           {!activeLocation ? (
             <EmptyState
@@ -315,7 +318,7 @@ export default function PermitsPage() {
           ) : (
             <ul className="divide-y divide-border-subtle">
               {historyPasses.map((pass) => (
-                <PassRow key={pass.id} pass={pass} onIssueAgain={issueAgain}/>
+                <PassRow key={pass.id} pass={pass} onIssueAgain={issueAgain} />
               ))}
             </ul>
           )}
@@ -324,8 +327,8 @@ export default function PermitsPage() {
 
       <AnimatePresence>
         {showModal && (
-          <IssuePassModal 
-            onClose={closeModal} 
+          <IssuePassModal
+            onClose={closeModal}
             initialRegistration={repeatPass?.registration}
             initialDuration={repeatHours > 0 ? repeatHours : undefined}
           />

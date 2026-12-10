@@ -207,7 +207,9 @@ function AddVehicleModal({ onClose }: { onClose: () => void }) {
             disabled={isLoading || !isValid}
             className={`${buttonPrimary} cursor-pointer`}
           >
-            {isLoading && <Loader2 className="size-4 animate-spin" aria-hidden />}
+            {isLoading && (
+              <Loader2 className="size-4 animate-spin" aria-hidden />
+            )}
             {isLoading ? "Saving…" : "Save vehicle"}
           </button>
         </div>
@@ -256,10 +258,12 @@ export default function VehiclesPage() {
 
   return (
     <>
-      <div className="mx-auto max-w-3xl pb-8">
-        <BackButton />
+      <div className="mx-auto max-w-3xl pb-8 lg:flex lg:h-full lg:flex-col">
+        <div className="lg:shrink-0">
+          <BackButton />
+        </div>
 
-        <header className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <header className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between lg:shrink-0">
           <div className="flex items-center gap-3">
             <span className="grid size-11 shrink-0 place-items-center rounded-control bg-plate-yellow/15 text-plate-yellow">
               <Car className="size-5" aria-hidden />
@@ -284,7 +288,10 @@ export default function VehiclesPage() {
         </header>
 
         {isLoading ? (
-          <ul className={`${cardClass} divide-y divide-border-subtle`} aria-busy="true">
+          <ul
+            className={`${cardClass} divide-y divide-border-subtle`}
+            aria-busy="true"
+          >
             {[0, 1].map((i) => (
               <li key={i} className="flex items-center gap-4 px-4 py-4 sm:px-5">
                 <div className="h-9 w-28 animate-pulse rounded-md bg-surface-elevated" />
@@ -293,7 +300,9 @@ export default function VehiclesPage() {
             ))}
           </ul>
         ) : vehicles.length === 0 ? (
-          <div className={`${cardClass} flex flex-col items-center px-6 py-14 text-center`}>
+          <div
+            className={`${cardClass} flex flex-col items-center px-6 py-14 text-center`}
+          >
             <span className="grid size-10 place-items-center rounded-full bg-plate-yellow/15">
               <Car className="size-5 text-plate-yellow" aria-hidden />
             </span>
@@ -314,7 +323,11 @@ export default function VehiclesPage() {
             </button>
           </div>
         ) : (
-          <ul className={`${cardClass} divide-y divide-border-subtle`}>
+          <ul
+            tabIndex={0}
+            aria-label="Saved vehicles"
+            className={`${cardClass} divide-y divide-border-subtle lg:min-h-0 lg:overflow-y-auto`}
+          >
             {vehicles.map((vehicle) => (
               <VehicleRow
                 key={vehicle.id}
