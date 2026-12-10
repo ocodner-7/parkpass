@@ -50,7 +50,7 @@ test.describe("Accessibility: signed in", () => {
     "/dashboard/vehicles",
     "/dashboard/household",
     "/dashboard/topup",
-  ]) {
+  ]) { 
     test(`${path} has no WCAG violations`, async ({ page }) => {
       await page.goto(path);
       await page.waitForLoadState("networkidle");
