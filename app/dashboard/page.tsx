@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import Link from "next/link";
 import { motion } from "motion/react";
 import {
@@ -33,6 +33,7 @@ import { usePasses } from "@/hooks/queries/usePasses";
 import { useLocations } from "@/hooks/queries/useLocations";
 import { useVehicles } from "@/hooks/queries/useVehicles";
 import { LocationMapCard } from "../components/map/LocationMapCard";
+import { useNow } from "@/hooks/utils/useNow";
 
 // Point this straight at the issue flow if it has its own route
 const ISSUE_PASS_HREF = "/dashboard/permits";
@@ -76,16 +77,6 @@ const shortDateFormatter = new Intl.DateTimeFormat("en-GB", {
 
 const buttonPrimary =
   "inline-flex h-11 items-center justify-center gap-2 rounded-control bg-accent-solid px-5 text-sm font-semibold text-white transition-colors hover:bg-accent-solid-hover";
-
-/** Ticks on an interval so countdowns stay accurate between refetches. */
-function useNow(intervalMs = 30_000) {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), intervalMs);
-    return () => clearInterval(id);
-  }, [intervalMs]);
-  return now;
-}
 
 function formatRemaining(ms: number) {
   const totalMinutes = Math.max(0, Math.ceil(ms / 60_000));
