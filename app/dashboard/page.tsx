@@ -17,6 +17,7 @@ import {
   Timer,
   CircleCheck,
   Circle,
+  Info,
 } from "lucide-react";
 
 import type { Council } from "@/types/graphql";
@@ -175,8 +176,98 @@ function GettingStartedCard({ steps }: { steps: Step[] }) {
   );
 }
 
-function RulesCard({ council }: { council?: Council | null }) {
-  if (!council) return null;
+type RulesCardProps = {
+  council?: Council | null;
+  loading?: boolean;
+  error?: boolean;
+  onRetry?: () => void;
+};
+
+function RulesCardShell({
+  title,
+  children,
+}: {
+  title: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <Card aria-labelledby="rules-heading" className="flex flex-col p-5">
+      <div className="mb-4 flex items-baseline justify-between gap-3">
+        <h2
+          id="rules-heading"
+          className="text-base font-semibold text-content-primary"
+        >
+          {title}
+        </h2>
+        <p className="text-xs text-content-muted">Example rules</p>
+      </div>
+      {children}
+    </Card>
+  );
+}
+
+function RulesCard({
+  council,
+  loading = false,
+  error = false,
+  onRetry,
+}: RulesCardProps) {
+  if (loading) {
+    return (
+      <RulesCardShell title="Parking rules">
+        <div
+          aria-busy="true"
+          className="grid flex-1 grid-cols-1 content-between gap-x-6 gap-y-4 sm:grid-cols-2"
+        >
+          <span className="sr-only">Loading parking rules</span>
+          {Array.from({ length: 6 }, (_, i) => (
+            <div key={i} aria-hidden>
+              <div className="h-4 w-28 animate-pulse rounded bg-surface-elevated" />
+              <div className="ml-6 mt-0.5 h-5 w-36 animate-pulse rounded bg-surface-elevated" />
+            </div>
+          ))}
+        </div>
+      </RulesCardShell>
+    );
+  }
+
+  if (error) {
+    return (
+      <RulesCardShell title="Parking rules">
+        <div
+          role="status"
+          className="flex min-h-40 flex-1 flex-col items-center justify-center gap-2 text-center"
+        >
+          <TriangleAlert className="size-6 text-content-muted" aria-hidden />
+          <p className="text-sm text-content-secondary">
+            We couldn&apos;t load the rules for this address.
+          </p>
+          {onRetry && (
+            <button
+              type="button"
+              onClick={onRetry}
+              className="text-sm font-medium text-accent hover:text-accent-hover"
+            >
+              Try again
+            </button>
+          )}
+        </div>
+      </RulesCardShell>
+    );
+  }
+
+  if (!council) {
+    return (
+      <RulesCardShell title="Parking rules">
+        <div className="flex min-h-40 flex-1 flex-col items-center justify-center gap-2 text-center">
+          <Info className="size-6 text-content-muted" aria-hidden />
+          <p className="text-sm text-content-secondary">
+            Rules aren&apos;t available for this address yet.
+          </p>
+        </div>
+      </RulesCardShell>
+    );
+  }
 
   const controlledHours =
     council.operatingHoursStart == null || council.operatingHoursEnd == null
@@ -217,16 +308,7 @@ function RulesCard({ council }: { council?: Council | null }) {
   ];
 
   return (
-    <Card aria-labelledby="rules-heading" className="flex flex-col p-5">
-      <div className="mb-4 flex items-baseline justify-between gap-3">
-        <h2
-          id="rules-heading"
-          className="text-base font-semibold text-content-primary"
-        >
-          Parking rules for {council.name}
-        </h2>
-        <p className="text-xs text-content-muted">Example rules</p>
-      </div>
+    <RulesCardShell title={`Parking rules for ${council.name}`}>
       <dl className="grid flex-1 grid-cols-1 content-between gap-x-6 gap-y-4 sm:grid-cols-2">
         {rules.map(({ icon: Icon, label, value }) => (
           <div key={label}>
@@ -240,7 +322,7 @@ function RulesCard({ council }: { council?: Council | null }) {
           </div>
         ))}
       </dl>
-    </Card>
+    </RulesCardShell>
   );
 }
 
@@ -253,7 +335,12 @@ export default function DashboardPage() {
 
   const { isPending: locationsPending } = useLocations(householdId);
 
-  const { data: councilData } = useCouncil(activeLocation?.councilId ?? "");
+  const {
+    data: councilData,
+    isPending: councilPending,
+    isError: councilError,
+    refetch: refetchCouncil,
+  } = useCouncil(activeLocation?.councilId ?? "");
   const { data: householdData, isLoading: householdLoading } =
     useHousehold(householdId);
   const { data: activePassesData, isLoading: activeLoading } = useActivePasses(
@@ -281,7 +368,7 @@ export default function DashboardPage() {
     }).length;
   }, [passesData]);
 
-  if (locationsPending) return null;
+  if (locationsPending) return <DashboardSkeleton />;
   if (!activeLocation) return <NoLocationState />;
 
   const hasPasses = (passesData?.passes ?? []).length > 0;
@@ -364,7 +451,12 @@ export default function DashboardPage() {
       </div>
 
       <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <RulesCard council={councilData?.council} />
+        <RulesCard
+          council={councilData?.council}
+          loading={councilPending && !!activeLocation.councilId}
+          error={councilError}
+          onRetry={() => refetchCouncil()}
+        />
 
         <LocationMapCard
           postcode={activeLocation.postcode}
@@ -687,6 +779,50 @@ function NoLocationState() {
         Pick an address from the location switcher to see its active passes and
         hours.
       </p>
+    </div>
+  );
+}
+
+function DashboardSkeleton() {
+  const block =
+    "animate-pulse rounded-card border border-border-default bg-surface-secondary";
+
+  return (
+    <div aria-busy="true" className="mx-auto max-w-6xl">
+      <span role="status" className="sr-only">
+        Loading dashboard
+      </span>
+
+      {/* header */}
+      <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <div className="h-8 w-56 animate-pulse rounded bg-surface-elevated" />
+          <div className="mt-2 h-4 w-40 animate-pulse rounded bg-surface-elevated" />
+        </div>
+        <div className="h-11 w-full animate-pulse rounded-control bg-surface-elevated sm:w-36" />
+      </div>
+
+      {/* hours + active passes */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">
+        <div className={`${block} h-72 lg:col-span-2`} />
+        <div className={`${block} h-72 lg:col-span-3`} />
+      </div>
+
+      {/* rules + map */}
+      <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <div className={`${block} h-56`} />
+        <div className={`${block} h-56`} />
+      </div>
+
+      {/* manage links */}
+      <div className="mt-4">
+        <div className="mb-3 h-5 w-16 animate-pulse rounded bg-surface-elevated" />
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className={`${block} h-18`} />
+          ))}
+        </div>
+      </div>
     </div>
   );
 }
