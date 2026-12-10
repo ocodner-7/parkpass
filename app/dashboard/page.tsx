@@ -538,6 +538,16 @@ function HoursCard({
   // White fill reads cleanly on sign blue; amber takes over when hours are short
   const barColour = isLow || isEmpty ? "bg-warning" : "bg-white";
 
+  const legend = [
+    { label: "Used", value: used, dot: "bg-household" },
+    { label: "Available", value: balance, dot: barColour },
+    {
+      label: "Left to buy",
+      value: buyable,
+      dot: "border bg-black/25 ring-1 ring-white/40",
+    },
+  ];
+
   return (
     <section
       aria-labelledby="hours-heading"
@@ -593,29 +603,21 @@ function HoursCard({
               />
             </div>
 
-            <dl className="mt-3 grid grid-cols-2 gap-3">
-              <div>
-                <dt className="flex items-center gap-1.5 text-xs text-white/80">
-                  <span
-                    aria-hidden
-                    className="size-2 rounded-full bg-household"
-                  />
-                  Used
-                </dt>
-                <dd className="text-lg font-semibold tabular-nums">{used}</dd>
-              </div>
-              <div>
-                <dt className="flex items-center gap-1.5 text-xs text-white/80">
-                  <span
-                    aria-hidden
-                    className="size-2 rounded-full border bg-black/25 ring-1 ring-white/40"
-                  />
-                  Left to buy
-                </dt>
-                <dd className="text-lg font-semibold tabular-nums">
-                  {buyable}
-                </dd>
-              </div>
+            <dl className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-xs @sm:gap-x-8">
+              {legend.map(({ label, value, dot }) => (
+                <div key={label} className="flex items-center gap-1.5">
+                  <dt className="flex items-center gap-1.5 text-white/80">
+                    <span
+                      aria-hidden
+                      className={`size-2 shrink-0 rounded-full ${dot}`}
+                    />
+                    {label}
+                  </dt>
+                  <dd className="text-sm font-semibold tabular-nums">
+                    {value}
+                  </dd>
+                </div>
+              ))}
             </dl>
           </div>
         </>
