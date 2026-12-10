@@ -13,3 +13,4 @@ export type CouncilRow = {
   requires_vehicle_reg: boolean;
 };
 export type Mode = "create" | "join";
+export type PostcodeLocation = { latitude: number, longitude: number };

@@ -31,6 +31,7 @@ import { useCouncil } from "@/hooks/queries/useCouncil";
 import { usePasses } from "@/hooks/queries/usePasses";
 import { useLocations } from "@/hooks/queries/useLocations";
 import { useVehicles } from "@/hooks/queries/useVehicles";
+import { LocationMapCard } from "../components/map/LocationMapCard";
 
 // Point this straight at the issue flow if it has its own route
 const ISSUE_PASS_HREF = "/dashboard/permits";
@@ -216,7 +217,7 @@ function RulesCard({ council }: { council?: Council | null }) {
   ];
 
   return (
-    <Card aria-labelledby="rules-heading" className="mt-4 p-5">
+    <Card aria-labelledby="rules-heading" className="flex flex-col p-5">
       <div className="mb-4 flex items-baseline justify-between gap-3">
         <h2
           id="rules-heading"
@@ -226,7 +227,7 @@ function RulesCard({ council }: { council?: Council | null }) {
         </h2>
         <p className="text-xs text-content-muted">Example rules</p>
       </div>
-      <dl className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
+      <dl className="grid flex-1 grid-cols-1 content-between gap-x-6 gap-y-4 sm:grid-cols-2">
         {rules.map(({ icon: Icon, label, value }) => (
           <div key={label}>
             <dt className="flex items-center gap-2 text-xs text-content-muted">
@@ -344,9 +345,7 @@ export default function DashboardPage() {
           Issue a pass
         </Link>
       </header>
-
       {showGettingStarted && <GettingStartedCard steps={steps} />}
-
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">
         <HoursCard
           className="lg:col-span-2"
@@ -364,9 +363,16 @@ export default function DashboardPage() {
         />
       </div>
 
-      <RulesCard council={councilData?.council} />
+      <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <RulesCard council={councilData?.council} />
 
-      <nav aria-labelledby="manage-heading" className="mt-8">
+        <LocationMapCard
+          postcode={activeLocation.postcode}
+          addressLine1={activeLocation.addressLine1}
+        />
+      </div>
+
+      <nav aria-labelledby="manage-heading" className="mt-4">
         <h2
           id="manage-heading"
           className="mb-3 text-sm font-semibold text-content-secondary"
@@ -443,7 +449,7 @@ function HoursCard({
   return (
     <section
       aria-labelledby="hours-heading"
-      className={`flex flex-col rounded-card bg-sign-blue p-5 text-white shadow-card ${className}`}
+      className={`@container flex flex-col rounded-card bg-sign-blue p-5 text-white shadow-card ${className}`}
     >
       <div className="flex items-baseline justify-between gap-3">
         <h2 id="hours-heading" className="text-sm font-medium text-white/80">
@@ -523,8 +529,8 @@ function HoursCard({
         </>
       )}
 
-      <div className="mt-auto flex items-center justify-between gap-4 border-t border-white/15 pt-4">
-        <p className="text-sm text-white/80">
+      <div className="mt-auto flex flex-wrap items-center justify-between gap-x-3 gap-y-3 border-t border-white/15 pt-4">
+        <p className="whitespace-nowrap text-sm text-white/80">
           {passesLoading ? (
             <span className="inline-block h-4 w-28 animate-pulse rounded bg-white/15 align-middle" />
           ) : (
@@ -532,15 +538,19 @@ function HoursCard({
               <span className="font-semibold tabular-nums text-white">
                 {passesThisMonth}
               </span>{" "}
-              {passesThisMonth === 1 ? "pass" : "passes"} used this month
+              {passesThisMonth === 1 ? "pass" : "passes"}
+              <span className="hidden @sm:inline"> used</span> this month
             </>
           )}
         </p>
         <Link
           href="/dashboard/topup"
-          className="inline-flex h-10 items-center justify-center rounded-control bg-white px-4 text-sm font-semibold text-sign-blue transition-colors hover:bg-white/90"
+          aria-label="Top up hours"
+          className="ml-auto inline-flex h-10 shrink-0 items-center justify-center whitespace-nowrap rounded-control bg-white px-3 text-sm font-semibold text-sign-blue transition-colors hover:bg-white/90 @xs:px-4"
         >
-          Top up hours
+          <span>
+            Top up<span className="hidden @xs:inline"> hours</span>
+          </span>
         </Link>
       </div>
     </section>
