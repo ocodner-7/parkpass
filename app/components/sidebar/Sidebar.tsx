@@ -144,17 +144,11 @@ export const Sidebar = () => {
                   <li key={location.id}>
                     <div
                       className={`group relative flex items-center gap-1 rounded-control pr-1.5 transition-colors ${
-                        isActive ? "bg-accent-subtle" : "hover:bg-surface-hover"
+                        isActive
+                          ? "bg-accent-subtle shadow-[inset_2.55px_0_0_0_var(--color-accent)]"
+                          : "hover:bg-surface-hover"
                       }`}
                     >
-                      {/* Active indicator bar */}
-                      {isActive && (
-                        <span
-                          aria-hidden
-                          className="absolute inset-y-2 left-0 w-0.5 rounded-full bg-accent"
-                        />
-                      )}
-
                       <button
                         type="button"
                         onClick={() => setActiveLocation(location)}
