@@ -40,7 +40,7 @@ export function LocationDrawer({
             id="location-drawer-title"
             className="text-lg font-semibold tracking-tight text-content-primary"
           >
-            Your locations
+            Your address
           </h2>
           <button
             type="button"
