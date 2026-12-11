@@ -73,6 +73,7 @@ body {
      (nav, icon chips, page headers): permits = accent, vehicles = plate
      yellow, household = teal */
   --color-household: #4cc4b4;
+  --color-topup: #b79cf2;
 
   /* Plate colours: number plates, and the vehicles section */
   --color-plate-yellow: #f8d32a;
@@ -131,11 +132,13 @@ body {
     font-size: 125%;
   }
 }
+
 @media (min-width: 3200px) {
   html {
     font-size: 150%;
   }
 }
+
 @media (min-width: 3800px) {
   html {
     font-size: 175%;

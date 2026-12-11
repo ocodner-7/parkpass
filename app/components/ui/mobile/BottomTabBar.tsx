@@ -37,8 +37,8 @@ const tabs = [
     label: "Top up",
     icon: Wallet,
     href: "/dashboard/topup",
-    active: "text-content-primary",
-    pill: "bg-surface-elevated",
+    active: "text-topup",
+    pill: "bg-topup/15",
   },
 ];
 

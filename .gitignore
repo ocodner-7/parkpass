@@ -51,3 +51,6 @@ node_modules/
 /playwright/.auth/
 
 .idea/
+
+# reactION
+reactION-config.json

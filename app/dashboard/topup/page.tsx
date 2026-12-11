@@ -129,12 +129,19 @@ export default function TopUpPage() {
       <BackButton />
 
       <header className="mb-6">
-        <h1 className="text-2xl font-semibold tracking-tight text-content-primary">
-          Top up hours
-        </h1>
-        <p className="mt-1 text-sm text-content-secondary">
-          Buy extra visitor hours for your household.
-        </p>
+        <div className="flex items-center gap-3">
+          <span className="grid size-11 shrink-0 place-items-center rounded-control bg-topup/15 text-topup">
+            <Wallet className="size-5" aria-hidden />
+          </span>
+          <div className="min-w-0">
+            <h1 className="text-2xl font-semibold tracking-tight text-content-primary">
+              Top up hours
+            </h1>
+            <p className="text-sm text-content-secondary">
+              Buy extra visitor hours for your household.
+            </p>
+          </div>
+        </div>
       </header>
 
       <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-stretch lg:gap-8">
@@ -221,21 +228,19 @@ export default function TopUpPage() {
                     aria-checked={isSelected}
                     disabled={exceedsAllowance}
                     onClick={() => setSelectedBundle(isSelected ? null : hours)}
-                    className={`relative rounded-card border p-4 text-left transition-colors sm:p-5 ${
-                      exceedsAllowance
+                    className={`relative rounded-card border p-4 text-left transition-colors sm:p-5 ${exceedsAllowance
                         ? "cursor-not-allowed border-dashed border-border-default opacity-50"
                         : isSelected
                           ? "cursor-pointer border-accent bg-accent-subtle ring-1 ring-accent"
                           : "cursor-pointer border-border-default bg-surface-secondary hover:border-border-strong hover:bg-surface-hover"
-                    }`}
+                      }`}
                   >
                     <span
                       aria-hidden
-                      className={`absolute right-3 top-3 grid size-5 place-items-center rounded-full border transition-colors ${
-                        isSelected
+                      className={`absolute right-3 top-3 grid size-5 place-items-center rounded-full border transition-colors ${isSelected
                           ? "border-accent bg-accent text-surface-primary"
                           : "border-border-strong"
-                      }`}
+                        }`}
                     >
                       {isSelected && (
                         <Check className="size-3" strokeWidth={3} />
@@ -370,7 +375,7 @@ export default function TopUpPage() {
                         {gbp.format(
                           (purchase.pricePaidPence ??
                             purchase.hoursPurchased *
-                              (councilData?.council?.pricePerHour ?? 0)) / 100,
+                            (councilData?.council?.pricePerHour ?? 0)) / 100,
                         )}
                       </p>
                     </li>
