@@ -37,15 +37,20 @@ export function LocationMapCard({
       aria-labelledby="map-heading"
       className={`flex flex-col p-5 ${className}`}
     >
-      <h2
-        id="map-heading"
-        className="text-base font-semibold text-content-primary"
-      >
-        Your address
-      </h2>
-      <p className="mb-4 mt-1 text-sm text-content-secondary">
-        {addressLine1}, {postcode}
-      </p>
+      <div className="mb-3 flex items-baseline gap-2">
+        <h2
+          id="map-heading"
+          className="shrink-0 text-base font-semibold text-content-primary"
+        >
+          Your address
+        </h2>
+        <p
+          title={`${addressLine1}, ${postcode}`}
+          className="min-w-0 truncate text-sm text-content-secondary"
+        >
+          {addressLine1}, {postcode}
+        </p>
+      </div>
 
       {isError ? (
         <div
